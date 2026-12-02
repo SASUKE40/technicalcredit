@@ -1,0 +1,29 @@
+{
+  "runId": "2026-11-18-deepseek-flash",
+  "startedAt": "2026-11-19T03:36:05.436Z",
+  "repeats": 5,
+  "concurrency": 2,
+  "model": "deepseek-flash",
+  "temperature": 0,
+  "thinking": "disabled",
+  "apiHost": "api.deepseek.com",
+  "heuristics": [
+    "abstraction",
+    "modularity",
+    "api-stability",
+    "automation",
+    "configurability",
+    "observability",
+    "reusability",
+    "compliance-readiness"
+  ],
+  "itemIds": [
+    "adapter-credit",
+    "adapter-no-credit",
+    "observer-credit",
+    "observer-no-credit",
+    "strategy-credit",
+    "strategy-no-credit"
+  ],
+  "gitCommit": "cf6cf0c"
+}
