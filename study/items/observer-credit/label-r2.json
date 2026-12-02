@@ -1,0 +1,22 @@
+{
+  "id": "observer-credit",
+  "pair": "observer",
+  "variant": "credit",
+  "file": "StockLevels.java",
+  "anchor": "StockLevels",
+  "tc": true,
+  "primaryCategory": "modularity",
+  "categories": {
+    "abstraction": "yes",
+    "modularity": "yes",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "yes",
+    "reusability": "no"
+  },
+  "designPatterns": ["observer"],
+  "rationale": "Adding, removing, or replacing stock reactions is cheaper through subscribe/unsubscribe and the StockListener contract; adjust dispatches through that contract, with ReorderDesk and ShelfDisplay providing two concrete behaviours. The same invoked hook exposes named sku and level values to externally supplied consumers, allowing monitoring to be attached without editing StockLevels. The helper println calls do not themselves supply observability credit, and no external configuration or general-purpose reusable workflow is shown.",
+  "labeller": "George Lin"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "strategy-no-credit",
+  "pair": "strategy",
+  "variant": "no-credit",
+  "file": "QuoteService.java",
+  "anchor": "QuoteService",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": ["strategy"],
+  "rationale": "QuoteService retains the Strategy context role, but constructs its sole FlatRate inline, so replacing the pricing algorithm requires editing the class. The handling charge is fixed at 150 and no external setting reaches the calculation; the interface and final fields alone do not demonstrate an exercised evolution mechanism. The negative-price exception is ordinary validation rather than structured observability, and no independently extensible or general-purpose workflow is shown.",
+  "labeller": "George Lin"
+}

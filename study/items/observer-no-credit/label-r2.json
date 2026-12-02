@@ -1,0 +1,22 @@
+{
+  "id": "observer-no-credit",
+  "pair": "observer",
+  "variant": "no-credit",
+  "file": "StockLevels.java",
+  "anchor": "StockLevels",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": ["observer"],
+  "rationale": "StockLevels retains the Observer subject role by notifying StockListener from adjust, but constructs its sole ReorderDesk inline and provides no way to register or replace it. Adding another reaction therefore requires editing the anchor, while the fixed threshold and plain println provide no configurable behaviour or structured monitoring hook that external consumers can attach to. The level and isLow accessors expose domain state, with no evidence of a separate diagnostic or monitoring mechanism.",
+  "labeller": "George Lin"
+}
