@@ -37,8 +37,25 @@ describe('formatTCComment', () => {
     expect(output).toContain('category = "abstraction",');
     expect(output).toContain('\\"Shape\\"');
     expect(output).toContain("it's extended\\twith");
-    expect(output).toContain('adr = "ADR-0001")');
+    expect(output).toContain('adr = "ADR-0001",');
     expect(output).not.toMatch(/'[^']*'\s*,$/m);
+  });
+
+  test('marks new credit as anticipated and omits an unassessed confidence', () => {
+    expect(output.endsWith('status = "anticipated")')).toBe(true);
+    expect(output).not.toContain('confidence');
+  });
+
+  test('renders a known confidence as an int and keeps a given status', () => {
+    const rated = formatTCComment(
+      { ...RESULT, confidence: 4, status: 'realised' },
+      '',
+    );
+    expect(rated).toContain('    confidence = 4,\n');
+    expect(rated).toContain('status = "realised")');
+    expect(formatTCComment({ ...RESULT, confidence: 9 }, '')).not.toContain(
+      'confidence',
+    );
   });
 
   test('wraps long strings with + and keeps lines within 80 columns', () => {
@@ -55,7 +72,7 @@ describe('formatTCComment', () => {
   test('omits adr when there is none', () => {
     const noAdr = formatTCComment({ ...RESULT, adr: null }, '');
     expect(noAdr).not.toContain('adr');
-    expect(noAdr.trimEnd().endsWith('})')).toBe(true);
+    expect(noAdr).toContain('},\n    status = ');
   });
 });
 

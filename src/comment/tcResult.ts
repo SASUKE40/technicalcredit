@@ -15,6 +15,43 @@ export type TCCategory =
   | 'observability'
   | 'reusability';
 
+/** Realisation status of a credit item, using the TC-ADR vocabulary. */
+export const TC_STATUSES = [
+  'anticipated',
+  'realised',
+  'partial',
+  'not-yet-assessable',
+  'failed',
+] as const;
+
+export type TCStatus = (typeof TC_STATUSES)[number];
+
+/**
+ * Credit only exists once it is used, so a detector (or a developer accepting
+ * its suggestion) can only claim it is anticipated.
+ */
+export const NEW_CREDIT_STATUS: TCStatus = 'anticipated';
+
+export function isTCStatus(value: unknown): value is TCStatus {
+  return (
+    typeof value === 'string' &&
+    (TC_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+/** Confidence runs from 1 (low) to 5 (high), as in TC-ADR. */
+export const MIN_CONFIDENCE = 1;
+export const MAX_CONFIDENCE = 5;
+
+export function isConfidence(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= MIN_CONFIDENCE &&
+    value <= MAX_CONFIDENCE
+  );
+}
+
 /** A runner-up category from a single-mode answer: shown to the user, never inserted. */
 export interface TCAlternative {
   category: TCCategory;
@@ -33,4 +70,8 @@ export interface TCResult {
   /** Single mode only: ranked, at most two. */
   alternatives?: TCAlternative[];
   adr?: string | null;
+  /** 1–5. Absent until someone assesses it; the prompts do not ask for it. */
+  confidence?: number | null;
+  /** Rendered as {@link NEW_CREDIT_STATUS} when absent. */
+  status?: TCStatus;
 }

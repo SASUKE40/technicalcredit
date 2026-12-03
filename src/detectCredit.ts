@@ -1,4 +1,9 @@
-import type { TCAlternative, TCResult } from '@/comment/tcResult';
+import {
+  isConfidence,
+  NEW_CREDIT_STATUS,
+  type TCAlternative,
+  type TCResult,
+} from '@/comment/tcResult';
 import {
   createHeuristicPrompt,
   HEURISTIC_CATEGORIES,
@@ -55,6 +60,12 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : '';
+}
+
+/** The prompts do not ask for confidence, so it is kept only when valid. */
+function readConfidence(value: unknown): number | null {
+  const { confidence } = asRecord(value);
+  return isConfidence(confidence) ? confidence : null;
 }
 
 /**
@@ -127,6 +138,8 @@ export function parseSingleModeAnswer(
     not_tc_reason: null,
     rationale: asString(answer.rationale),
     alternatives: readAlternatives(answer, offered, category),
+    confidence: readConfidence(answer),
+    status: NEW_CREDIT_STATUS,
   };
 }
 
@@ -163,7 +176,12 @@ export async function detectCredit(
             SYSTEM_PROMPT + '\n\n' + createHeuristicPrompt(heuristic),
             userPrompt,
           )) as TCResult;
-          return { ...result, category: heuristic };
+          return {
+            ...result,
+            category: heuristic,
+            confidence: readConfidence(result),
+            status: NEW_CREDIT_STATUS,
+          };
         }),
       );
       return results.filter((r) => r.is_tc_candidate);

@@ -1,5 +1,10 @@
 import { TC_ANNOTATION_NAME } from './annotationType';
-import { TCAlternative, TCResult } from './tcResult';
+import {
+  isConfidence,
+  NEW_CREDIT_STATUS,
+  TCAlternative,
+  TCResult,
+} from './tcResult';
 
 /** Maximum rendered width of a single line before a string is split. */
 const MAX_LINE_LENGTH = 80;
@@ -105,6 +110,10 @@ export function formatTCComment(result: TCResult, indent: string): string {
     stringElement('conditions', result.conditions, indent),
     arrayElement('signals', result.signals, indent),
     ...(result.adr ? [stringElement('adr', result.adr, indent)] : []),
+    ...(isConfidence(result.confidence)
+      ? [[`${indent}${ELEMENT_INDENT}confidence = ${result.confidence}`]]
+      : []),
+    stringElement('status', result.status ?? NEW_CREDIT_STATUS, indent),
   ];
   const body = elements.map((lines, i) => {
     const last = lines.length - 1;

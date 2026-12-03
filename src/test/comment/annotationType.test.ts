@@ -2,6 +2,7 @@ import {
   javaPackageOf,
   renderAnnotationTypeSource,
   requiredImport,
+  upgradeAnnotationTypeSource,
 } from '@/comment/annotationType';
 
 describe('javaPackageOf', () => {
@@ -27,6 +28,38 @@ describe('renderAnnotationTypeSource', () => {
 
   test('omits the package line for the default package', () => {
     expect(renderAnnotationTypeSource(null)).not.toContain('package');
+  });
+
+  test('declares confidence and status with defaults', () => {
+    const source = renderAnnotationTypeSource(null);
+    expect(source).toContain('int confidence() default 0;');
+    expect(source).toContain('String status() default "anticipated";');
+  });
+});
+
+describe('upgradeAnnotationTypeSource', () => {
+  const current = renderAnnotationTypeSource('com.acme');
+  // What versions before confidence and status generated.
+  const older = current
+    .replace(/ {2}\/\*\* 1 \(low\)[^\n]*\n {2}int confidence[^\n]*\n\n/, '')
+    .replace(/ {2}\/\*\* anticipated,[^\n]*\n {2}String status[^\n]*\n\n/, '');
+
+  test('adds the missing elements to a type an older version generated', () => {
+    expect(older).not.toContain('confidence');
+    const upgraded = upgradeAnnotationTypeSource(older);
+    expect(upgraded).toContain('  int confidence() default 0;');
+    expect(upgraded).toContain('  String status() default "anticipated";');
+    expect(upgraded).toContain('String adr() default "";');
+    expect(upgradeAnnotationTypeSource(upgraded ?? '')).toBeNull();
+  });
+
+  test('leaves a current or hand-written type alone', () => {
+    expect(upgradeAnnotationTypeSource(current)).toBeNull();
+    expect(
+      upgradeAnnotationTypeSource(
+        'public @interface TechnicalCredit {\n  String benefit();\n}\n',
+      ),
+    ).toBeNull();
   });
 });
 

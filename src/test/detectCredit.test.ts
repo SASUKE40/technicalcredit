@@ -91,6 +91,26 @@ describe('single mode', () => {
     ]);
   });
 
+  test('claims only anticipated credit and keeps a valid confidence', async () => {
+    const results = await detectCredit(
+      'single',
+      SINGLE_MODE_CATEGORIES,
+      TYPE_NAME,
+      USER_PROMPT,
+      fakeClaude(() => answer({ confidence: 3, status: 'realised' })).call,
+    );
+    expect(results[0]).toMatchObject({ status: 'anticipated', confidence: 3 });
+
+    const unrated = await detectCredit(
+      'single',
+      SINGLE_MODE_CATEGORIES,
+      TYPE_NAME,
+      USER_PROMPT,
+      fakeClaude(() => answer({ confidence: 7 })).call,
+    );
+    expect(unrated[0].confidence).toBeNull();
+  });
+
   test('returns nothing when the model finds no credit', async () => {
     const claude = fakeClaude(() =>
       answer({
@@ -203,6 +223,21 @@ describe('per-category mode', () => {
       'abstraction',
       'observability',
     ]);
+  });
+
+  test('marks results anticipated and drops an invalid confidence', async () => {
+    const claude = fakeClaude(() => answer({ confidence: 'high' }));
+    const results = await detectCredit(
+      'per-category',
+      ['abstraction'],
+      TYPE_NAME,
+      USER_PROMPT,
+      claude.call,
+    );
+    expect(results[0]).toMatchObject({
+      status: 'anticipated',
+      confidence: null,
+    });
   });
 
   test('still covers all eight categories, skipping annotated ones', () => {
