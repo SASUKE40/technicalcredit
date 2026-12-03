@@ -121,7 +121,7 @@ describe('compareLabels', () => {
   });
 
   test("reproduces the plan's κ for the second label set on the Sprint 1 items", () => {
-    // George's label-r2.json (branch tc-37-newTC-classes) differs from
+    // George's label-r3.json (first committed as label-r2.json) differs from
     // label.json on exactly these four pairs.
     const changes: [string, HeuristicCategory, LabelValue][] = [
       ['adapter-credit', 'modularity', 'no'],
