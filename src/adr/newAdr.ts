@@ -78,6 +78,41 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Lowercases a sentence-initial word so the text reads on after a lead-in.
+ * Acronyms and identifiers such as `API` or `QuoteService` stay as written,
+ * as does `className`, which names the type.
+ */
+function continueSentence(text: string, className: string): string {
+  const first = /^[A-Z][a-z]*\b/.exec(text)?.[0];
+  return first && first !== 'I' && first !== className
+    ? text[0].toLowerCase() + text.slice(1)
+    : text;
+}
+
+// The model often restates the lead-in the template already writes.
+const CONDITIONS_LEAD_IN =
+  /^(?:(?:this|the)\s+(?:benefit|credit)\s+(?:materiali[sz]es|is\s+reali[sz]ed|pays\s+off|applies)\s+)?(?:(?:only\s+)?reali[sz]ed\s+)?when\s+/i;
+const CONDITIONAL_START = /^(?:if|once|whenever|after|as\s+soon\s+as)\b/i;
+
+function benefitConsequence(benefit: string, className: string): string {
+  const text = oneLine(benefit);
+  return text
+    ? `Good, because ${continueSentence(text, className)}`
+    : 'Good, because the benefit is yet to be described.';
+}
+
+function conditionsConsequence(conditions: string, className: string): string {
+  const text = oneLine(conditions).replace(CONDITIONS_LEAD_IN, '');
+  if (!text) {
+    return 'Realised when the conditions are yet to be described.';
+  }
+  const rest = continueSentence(text, className);
+  return CONDITIONAL_START.test(rest)
+    ? `Realised ${rest}`
+    : `Realised when ${rest}`;
+}
+
 /** A double-quoted YAML scalar; JSON string syntax is valid YAML. */
 function yamlString(text: string): string {
   return JSON.stringify(oneLine(text));
@@ -135,8 +170,8 @@ export function planNewAdr(
     '',
     '### Consequences',
     '',
-    `- Good, because ${oneLine(fields.benefit) || 'the benefit is yet to be described.'}`,
-    `- Realised when ${oneLine(fields.conditions) || 'the conditions are yet to be described.'}`,
+    `- ${benefitConsequence(fields.benefit, className)}`,
+    `- ${conditionsConsequence(fields.conditions, className)}`,
     '',
     '## Technical Credit',
     '',

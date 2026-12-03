@@ -92,6 +92,49 @@ describe('planNewAdr', () => {
     expect(adr.content).toContain('adr = "ADR-0003"');
   });
 
+  test('reads the consequences as one sentence each', () => {
+    expect(adr.content).toContain(
+      '- Good, because callers depend on "Shape", not on Circle.\n- Realised when new shapes are added.',
+    );
+  });
+
+  test('drops a restated lead-in and keeps identifiers capitalised', () => {
+    const consequences = (benefit: string, conditions: string) =>
+      planNewAdr([], {
+        ...INPUT,
+        className: 'QuoteService',
+        fields: { ...FIELDS, benefit, conditions },
+      })
+        .content.split('\n')
+        .filter((l) => /^- (?:Good|Realised)/.test(l));
+
+    expect(
+      consequences(
+        'The active pricing rule is swappable.',
+        'This benefit materialises when a second rule ships.',
+      ),
+    ).toEqual([
+      '- Good, because the active pricing rule is swappable.',
+      '- Realised when a second rule ships.',
+    ]);
+    expect(
+      consequences('QuoteService hides the API.', 'When API v2 lands.'),
+    ).toEqual([
+      '- Good, because QuoteService hides the API.',
+      '- Realised when API v2 lands.',
+    ]);
+    expect(
+      consequences('API calls are cached.', 'Once traffic grows.'),
+    ).toEqual([
+      '- Good, because API calls are cached.',
+      '- Realised once traffic grows.',
+    ]);
+    expect(consequences('', '')).toEqual([
+      '- Good, because the benefit is yet to be described.',
+      '- Realised when the conditions are yet to be described.',
+    ]);
+  });
+
   test('leaves out confidence until it is assessed', () => {
     const unrated = planNewAdr([], {
       ...INPUT,
