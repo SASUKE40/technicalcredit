@@ -10,6 +10,7 @@ import {
   type AnalysisMode,
 } from '@/detectCredit';
 import { compareLabels, renderAgreement } from '@/study/agreement';
+import { blindExport, blindImport, readBlindKey } from '@/study/blind';
 import { loadDataset, loadRaterLabels, raterLabelFile } from '@/study/labels';
 import {
   computeResults,
@@ -29,6 +30,8 @@ const USAGE = `Usage:
   npm run pilot -- report <runDir> [<runDir>...] [--out <dir>] [--labels <rater>]
   npm run pilot -- h7 <singleModeResultDir> <perCategoryResultDir> [--labels <rater>]
   npm run pilot -- agreement <rater>
+  npm run pilot -- blind-export <exportDir> [--key <file>]
+  npm run pilot -- blind-import <exportDir> <rater> [--key <file>]
 
 --mode defaults to ${DEFAULT_ANALYSIS_MODE}, as in the extension. single makes one call per analysis;
 per-category makes one call per heuristic (8 per analysis).
@@ -36,6 +39,11 @@ per-category makes one call per heuristic (8 per analysis).
 report with several runs pools them into one result written to --out; they must share mode,
 model, temperature and repeats, and cover disjoint items. h7 reads the results.json that report
 wrote in each directory.
+
+blind-export copies every item into a folder with a random id and a blank label template, for a
+labeller who must not see which twin is which. The key (default <exportDir>-key.json) is written
+outside the export: keep it from the labeller. blind-import maps label-<rater>.json back to
+study/items using the key.
 
 Model and temperature come from TC_MODEL / TC_TEMPERATURE (defaults: claude-sonnet-4-6, 0).
 The API key comes from ANTHROPIC_API_KEY or the repo-root .env file.`;
@@ -185,6 +193,50 @@ export function h7(
   ].join('\n');
 }
 
+function defaultKeyFile(exportDir: string): string {
+  return `${exportDir.replace(/[\\/]+$/, '')}-key.json`;
+}
+
+export function exportBlind(
+  root: string,
+  exportDir: string,
+  keyFile = defaultKeyFile(exportDir),
+): string {
+  const key = blindExport(
+    loadDataset(path.join(root, 'study', 'items')),
+    exportDir,
+    keyFile,
+    { guide: path.join(root, 'study', 'labelling-guide.md') },
+  );
+  return [
+    `Exported ${key.items.length} items to ${exportDir}`,
+    `Key written to ${keyFile}. Keep it away from the labeller.`,
+    '',
+  ].join('\n');
+}
+
+export function importBlind(
+  root: string,
+  exportDir: string,
+  rater: string,
+  keyFile = defaultKeyFile(exportDir),
+): string {
+  const itemsDir = path.join(root, 'study', 'items');
+  const { written, missing } = blindImport(
+    loadDataset(itemsDir),
+    itemsDir,
+    exportDir,
+    readBlindKey(keyFile),
+    rater,
+  );
+  return [
+    `Wrote ${raterLabelFile(rater)} for ${written.length} items${written.length > 0 ? `: ${written.join(', ')}` : ''}`,
+    ...(missing.length > 0 ? [`Not labelled yet: ${missing.join(', ')}`] : []),
+    'Run npm run format before committing the imported labels.',
+    '',
+  ].join('\n');
+}
+
 /** Arguments that are neither a `--flag` nor a flag's value. */
 function positionals(args: string[]): string[] {
   return args.filter(
@@ -220,6 +272,30 @@ export async function main(root: string, args: string[]): Promise<void> {
           rater: flag(rest, 'labels'),
           outDir: out === undefined ? undefined : path.resolve(out),
         },
+      ),
+    );
+    return;
+  }
+  if (command === 'blind-export' && positionals(rest).length === 1) {
+    const key = flag(rest, 'key');
+    process.stdout.write(
+      exportBlind(
+        root,
+        path.resolve(positionals(rest)[0]),
+        key === undefined ? undefined : path.resolve(key),
+      ),
+    );
+    return;
+  }
+  if (command === 'blind-import' && positionals(rest).length === 2) {
+    const [exportDir, rater] = positionals(rest);
+    const key = flag(rest, 'key');
+    process.stdout.write(
+      importBlind(
+        root,
+        path.resolve(exportDir),
+        rater,
+        key === undefined ? undefined : path.resolve(key),
       ),
     );
     return;
