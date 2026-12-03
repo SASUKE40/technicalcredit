@@ -1,13 +1,13 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import { planNewAdr } from '@/adr/newAdr';
+import { adrIdFor, nextAdrSlot, planNewAdr } from '@/adr/newAdr';
 import { ensureAnnotationType } from '@/comment/ensureAnnotationType';
 import { findTCAnnotations } from '@/comment/existingAnnotations';
 import {
   annotationFields,
+  linkAnnotation,
   parseTCAnnotation,
-  setAnnotationElement,
   typeDeclaredAfter,
 } from '@/comment/parseAnnotation';
 import { PendingAnnotation } from '@/comment/pendingAnnotation';
@@ -186,23 +186,29 @@ export async function createAdrFromAnnotation(
     confidence = answer;
   }
 
-  const declared = typeDeclaredAfter(source, span.end);
+  const existing = listDocsMarkdown(root.fsPath);
+  const linked = linkAnnotation(
+    source,
+    span.start,
+    span.end,
+    adrIdFor(nextAdrSlot(existing).number),
+    fields.confidence === null ? confidence : null,
+  );
+  // The code link must point at the declaration where the edit leaves it.
+  const declared = linked
+    ? linked.declared
+    : typeDeclaredAfter(source, span.end);
   const javaPath = path
     .relative(root.fsPath, document.uri.fsPath)
     .split(path.sep)
     .join('/');
-  const adr = planNewAdr(listDocsMarkdown(root.fsPath), {
+  const adr = planNewAdr(existing, {
     fields: { ...fields, confidence },
     className: declared?.name ?? path.basename(document.uri.fsPath, '.java'),
     javaPath,
     line: declared?.line ?? document.positionAt(span.start).line,
     date: today(),
   });
-
-  let linked = setAnnotationElement(annotation, 'adr', adr.id);
-  if (linked !== null && fields.confidence === null && confidence !== null) {
-    linked = setAnnotationElement(linked, 'confidence', confidence);
-  }
 
   const adrUri = vscode.Uri.joinPath(root, adr.path);
   if (await exists(adrUri)) {
@@ -222,7 +228,7 @@ export async function createAdrFromAnnotation(
         document.positionAt(span.start),
         document.positionAt(span.end),
       ),
-      linked,
+      linked.text,
     );
     await vscode.workspace.applyEdit(edit);
     await ensureAnnotationType(document.uri);

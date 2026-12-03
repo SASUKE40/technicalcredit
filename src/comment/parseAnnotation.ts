@@ -339,3 +339,32 @@ export function typeDeclaredAfter(
     line: source.slice(0, i).split('\n').length - 1,
   };
 }
+
+/** An annotation linked to its ADR, and the type it sits on once linked. */
+export interface LinkedAnnotation {
+  text: string;
+  declared: DeclaredType | null;
+}
+
+/**
+ * Sets `adr` (and `confidence`, when given) on the annotation spanning
+ * `start`–`end` of `source`. Appending elements can push the declaration down,
+ * so `declared` is read from the source as it will be after the edit.
+ */
+export function linkAnnotation(
+  source: string,
+  start: number,
+  end: number,
+  adrId: string,
+  confidence: number | null,
+): LinkedAnnotation | null {
+  let text = setAnnotationElement(source.slice(start, end), 'adr', adrId);
+  if (text !== null && confidence !== null) {
+    text = setAnnotationElement(text, 'confidence', confidence);
+  }
+  if (text === null) {
+    return null;
+  }
+  const edited = source.slice(0, start) + text + source.slice(end);
+  return { text, declared: typeDeclaredAfter(edited, start + text.length) };
+}

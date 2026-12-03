@@ -2,6 +2,7 @@ import { findTCAnnotations } from '@/comment/existingAnnotations';
 import { formatTCComment } from '@/comment/formatComment';
 import {
   annotationFields,
+  linkAnnotation,
   parseTCAnnotation,
   setAnnotationElement,
   typeDeclaredAfter,
@@ -172,5 +173,36 @@ describe('typeDeclaredAfter', () => {
   test('returns null for a method or field', () => {
     expect(typeDeclaredAfter('\n  public void run() {}', 0)).toBeNull();
     expect(typeDeclaredAfter('\n  private int count;', 0)).toBeNull();
+  });
+});
+
+describe('linkAnnotation', () => {
+  const source = ['package p;', '', OLD, 'public class Shape {', '}'].join(
+    '\n',
+  );
+  const span = findTCAnnotations(source)[0];
+
+  test('reports the declaration below the adr and confidence lines it adds', () => {
+    expect(typeDeclaredAfter(source, span.end)?.line).toBe(8);
+    const linked = linkAnnotation(source, span.start, span.end, 'ADR-0003', 4);
+    expect(linked?.text).toContain(
+      'signals = {"interface-contract"},\n    adr = "ADR-0003",\n    confidence = 4)',
+    );
+    expect(linked?.declared).toEqual({ name: 'Shape', line: 10 });
+    const edited =
+      source.slice(0, span.start) + linked?.text + source.slice(span.end);
+    expect(edited.split('\n')[10]).toBe('public class Shape {');
+  });
+
+  test('leaves confidence alone when none is given', () => {
+    const linked = linkAnnotation(
+      source,
+      span.start,
+      span.end,
+      'ADR-0003',
+      null,
+    );
+    expect(linked?.text).not.toContain('confidence');
+    expect(linked?.declared?.line).toBe(9);
   });
 });
