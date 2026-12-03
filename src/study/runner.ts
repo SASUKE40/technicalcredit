@@ -9,6 +9,7 @@ import {
 } from '@/prompts/heuristics';
 import {
   createSingleModePrompt,
+  orderCategories,
   SINGLE_MODE_CATEGORIES,
 } from '@/prompts/singleModePrompt';
 import { SYSTEM_PROMPT } from '@/prompts/systemPrompt';
@@ -74,12 +75,13 @@ export function parseVerdict(value: unknown): {
  */
 async function analyseSingle(
   itemId: string,
+  anchor: string,
   repeat: number,
   userPrompt: string,
 ): Promise<CallRecord[]> {
   const started = Date.now();
   const { value, error, usage } = await settleWithUsage(() =>
-    callClaude<unknown>(createSingleModePrompt(), userPrompt),
+    callClaude<unknown>(createSingleModePrompt(anchor), userPrompt),
   );
   const verdict =
     error === null
@@ -98,6 +100,7 @@ async function analyseSingle(
             verdict.reportedCategory,
           ).map((a) => a.category)
         : [],
+      categoryOrder: orderCategories(SINGLE_MODE_CATEGORIES, anchor),
       latencyMs: Date.now() - started,
       model: usage.model,
       inputTokens: usage.inputTokens,
@@ -109,12 +112,13 @@ async function analyseSingle(
 function callsFor(
   mode: AnalysisMode,
   itemId: string,
+  anchor: string,
   repeat: number,
   userPrompt: string,
 ): Promise<CallRecord[]> {
   switch (mode) {
     case 'single':
-      return analyseSingle(itemId, repeat, userPrompt);
+      return analyseSingle(itemId, anchor, repeat, userPrompt);
     case 'per-category':
       return analysePerCategory(itemId, repeat, userPrompt);
     default: {
@@ -128,11 +132,12 @@ function callsFor(
 async function analyse(
   mode: AnalysisMode,
   itemId: string,
+  anchor: string,
   repeat: number,
   userPrompt: string,
 ): Promise<{ calls: CallRecord[]; analysis: AnalysisRecord }> {
   const started = Date.now();
-  const calls = await callsFor(mode, itemId, repeat, userPrompt);
+  const calls = await callsFor(mode, itemId, anchor, repeat, userPrompt);
   return {
     calls,
     analysis: { itemId, repeat, latencyMs: Date.now() - started },
@@ -208,7 +213,11 @@ export async function runPilot(options: RunOptions): Promise<RunConfig> {
 
   // Repeat-major order spreads each item's repeats over the run's duration.
   const jobs = Array.from({ length: repeats }, (_, r) =>
-    items.map((item) => ({ itemId: item.label.id, repeat: r + 1 })),
+    items.map((item) => ({
+      itemId: item.label.id,
+      anchor: item.label.anchor,
+      repeat: r + 1,
+    })),
   ).flat();
 
   const callsFile = path.join(outDir, 'calls.jsonl');
@@ -225,6 +234,7 @@ export async function runPilot(options: RunOptions): Promise<RunConfig> {
       const { calls, analysis } = await analyse(
         mode,
         job.itemId,
+        job.anchor,
         job.repeat,
         prompt,
       );

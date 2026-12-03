@@ -45,6 +45,8 @@ export interface CallRecord {
   reportedCategory: string | null;
   /** Single mode only: valid ranked alternatives, at most two. */
   alternatives?: string[];
+  /** Single mode only: the order the categories were listed in the prompt. */
+  categoryOrder?: string[];
   error: string | null;
   latencyMs: number;
   model: string | null;

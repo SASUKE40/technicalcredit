@@ -93,6 +93,7 @@ export async function analyseForTC(controller: PendingAnnotation) {
         const candidates = await detectCredit(
           mode,
           categories,
+          name,
           userPrompt,
           (system, user) => callClaude<unknown>(system, user),
         );

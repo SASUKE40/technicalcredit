@@ -10,10 +10,12 @@ import {
 } from '@/prompts/heuristics';
 import {
   createSingleModePrompt,
+  orderCategories,
   SINGLE_MODE_CATEGORIES,
 } from '@/prompts/singleModePrompt';
 import { SYSTEM_PROMPT } from '@/prompts/systemPrompt';
 
+const TYPE_NAME = 'X';
 const USER_PROMPT = 'Class source:\nclass X {}';
 
 function answer(overrides: Record<string, unknown> = {}) {
@@ -46,12 +48,13 @@ describe('single mode', () => {
     const results = await detectCredit(
       'single',
       categoriesToAnalyse('single', []),
+      TYPE_NAME,
       USER_PROMPT,
       claude.call,
     );
 
     expect(claude.calls).toEqual([
-      { system: createSingleModePrompt(), user: USER_PROMPT },
+      { system: createSingleModePrompt(TYPE_NAME), user: USER_PROMPT },
     ]);
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({
@@ -76,6 +79,7 @@ describe('single mode', () => {
     const results = await detectCredit(
       'single',
       SINGLE_MODE_CATEGORIES,
+      TYPE_NAME,
       USER_PROMPT,
       claude.call,
     );
@@ -96,21 +100,39 @@ describe('single mode', () => {
       }),
     );
     await expect(
-      detectCredit('single', SINGLE_MODE_CATEGORIES, USER_PROMPT, claude.call),
+      detectCredit(
+        'single',
+        SINGLE_MODE_CATEGORIES,
+        TYPE_NAME,
+        USER_PROMPT,
+        claude.call,
+      ),
     ).resolves.toEqual([]);
   });
 
   test('rejects a positive answer for a category it was not offered', async () => {
     const claude = fakeClaude(() => answer({ category: 'automation' }));
     await expect(
-      detectCredit('single', SINGLE_MODE_CATEGORIES, USER_PROMPT, claude.call),
+      detectCredit(
+        'single',
+        SINGLE_MODE_CATEGORIES,
+        TYPE_NAME,
+        USER_PROMPT,
+        claude.call,
+      ),
     ).rejects.toThrow(/category "automation"/);
   });
 
   test('rejects an answer without is_tc_candidate', async () => {
     const claude = fakeClaude(() => ({ category: 'abstraction' }));
     await expect(
-      detectCredit('single', SINGLE_MODE_CATEGORIES, USER_PROMPT, claude.call),
+      detectCredit(
+        'single',
+        SINGLE_MODE_CATEGORIES,
+        TYPE_NAME,
+        USER_PROMPT,
+        claude.call,
+      ),
     ).rejects.toThrow(/is_tc_candidate/);
   });
 
@@ -129,7 +151,7 @@ describe('single mode', () => {
 
     const claude = fakeClaude(() => answer({ category: 'configurability' }));
     await expect(
-      detectCredit('single', categories, USER_PROMPT, claude.call),
+      detectCredit('single', categories, TYPE_NAME, USER_PROMPT, claude.call),
     ).rejects.toThrow(/not one of/);
     expect(claude.calls[0].system).not.toContain('`configurability`');
   });
@@ -137,7 +159,13 @@ describe('single mode', () => {
   test('makes no call when every in-scope category is already annotated', async () => {
     const claude = fakeClaude(() => answer());
     await expect(
-      detectCredit('single', ['automation'], USER_PROMPT, claude.call),
+      detectCredit(
+        'single',
+        ['automation'],
+        TYPE_NAME,
+        USER_PROMPT,
+        claude.call,
+      ),
     ).resolves.toEqual([]);
     expect(claude.calls).toHaveLength(0);
   });
@@ -160,6 +188,7 @@ describe('per-category mode', () => {
     const results = await detectCredit(
       'per-category',
       categoriesToAnalyse('per-category', []),
+      TYPE_NAME,
       USER_PROMPT,
       claude.call,
     );
@@ -185,7 +214,7 @@ describe('per-category mode', () => {
 
 describe('single-mode prompt', () => {
   test('embeds every in-scope criterion and asks the payoff test', () => {
-    const prompt = createSingleModePrompt();
+    const prompt = createSingleModePrompt(TYPE_NAME);
     for (const category of SINGLE_MODE_CATEGORIES) {
       expect(prompt).toContain(`(\`${category}\`)`);
     }
@@ -195,5 +224,44 @@ describe('single-mode prompt', () => {
     expect(prompt).toContain('Is the mechanism used?');
     expect(prompt).toContain('Structure present, credit unrealised');
     expect(prompt).not.toContain('undefined');
+  });
+
+  test('lists categories in the per-type order, in criteria and response format alike', () => {
+    const order = orderCategories(SINGLE_MODE_CATEGORIES, 'QuoteService');
+    const prompt = createSingleModePrompt('QuoteService');
+    const positions = order.map((c) => prompt.indexOf(`(\`${c}\`)`));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(prompt).toContain(order.map((c) => `"${c}"`).join('|'));
+  });
+});
+
+describe('category order', () => {
+  test('is a permutation of the offered categories', () => {
+    expect(
+      [...orderCategories(SINGLE_MODE_CATEGORIES, 'PriceList')].sort(),
+    ).toEqual([...SINGLE_MODE_CATEGORIES].sort());
+  });
+
+  test('is fixed for a type, so repeats see the same prompt', () => {
+    expect(createSingleModePrompt('RateLimiter')).toBe(
+      createSingleModePrompt('RateLimiter'),
+    );
+  });
+
+  test('varies between types, so no category is always listed first', () => {
+    const names = Array.from({ length: 60 }, (_, i) => `Type${i}`);
+    const firsts = new Set(
+      names.map((n) => orderCategories(SINGLE_MODE_CATEGORIES, n)[0]),
+    );
+    expect(firsts).toEqual(new Set(SINGLE_MODE_CATEGORIES));
+  });
+
+  test('keeps the relative order of a reduced category set', () => {
+    const full = orderCategories(SINGLE_MODE_CATEGORIES, 'StockLevels');
+    const reduced = orderCategories(
+      SINGLE_MODE_CATEGORIES.filter((c) => c !== 'modularity'),
+      'StockLevels',
+    );
+    expect(reduced).toEqual(full.filter((c) => c !== 'modularity'));
   });
 });

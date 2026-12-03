@@ -35,9 +35,35 @@ const PAYOFF_TEST = `## The payoff test
 Structure alone is not credit. Answer yes only if the code lets you answer both questions:
 
 1. Which change does this design make cheaper? Name a specific, plausible change, such as "adding a new report format" or "moving to another database".
-2. Is the mechanism used? The variation point must be exercised in this code: an implementation that is injected or selected, a configured value that changes behaviour, listeners that are registered at runtime, a metric that is recorded. An interface with one hard-wired implementation, a parameter that is always given the same value, or an extension point that nothing reaches is not used.
+2. Is the mechanism used? Point to the place in this code where the design's flexibility is actually taken up. A design that would permit the change, but whose flexibility nothing in the code takes up, does not pass.
 
 "Structure present, credit unrealised" is a no. If the type has the shape of a pattern but nothing in the code uses the mechanism to make a change cheaper, return is_tc_candidate false and say so in not_tc_reason.`;
+
+/** FNV-1a with a murmur3 finaliser, so seeds that differ by one character still scatter. */
+function hash32(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  }
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * Orders `categories` by a hash of `seed`, giving each type its own fixed
+ * order. A fixed global order could favour the category listed first; a random
+ * order per call would add flips between repeats. Seeding by type name also
+ * gives both twins of a study pair the same order, so order cannot explain a
+ * difference between them.
+ */
+export function orderCategories(
+  categories: readonly SingleModeCategory[],
+  seed: string,
+): SingleModeCategory[] {
+  const key = (c: SingleModeCategory) => hash32(`${seed}\u0000${c}`);
+  return [...categories].sort((a, b) => key(a) - key(b) || a.localeCompare(b));
+}
 
 function categorySection(categories: readonly SingleModeCategory[]): string {
   const blocks = categories.map((category) => {
@@ -46,7 +72,7 @@ function categorySection(categories: readonly SingleModeCategory[]): string {
   });
   return [
     `## Categories`,
-    `Pick at most one category: the one whose payoff is strongest. The criteria below say where to look for evidence of each category. Some end with their own decision rule; treat that rule as deciding whether the category's evidence is present, then apply the payoff test before answering yes.`,
+    `Pick at most one category: the one whose payoff is strongest. The categories are listed in an arbitrary order that carries no priority. The criteria below say where to look for evidence of each category. Some end with their own decision rule; treat that rule as deciding whether the category's evidence is present, then apply the payoff test before answering yes.`,
     ...blocks,
   ].join('\n\n');
 }
@@ -74,14 +100,17 @@ alternatives lists other categories that also pass the payoff test, strongest fi
  * System prompt for single mode: one call that weighs every listed category and
  * returns at most one verdict. The per-category criteria are reused verbatim
  * through `getHeuristicCriteria`, because those files are tuned by OPRO.
+ * `typeName` (the analysed type) seeds the category order; see `orderCategories`.
  */
 export function createSingleModePrompt(
+  typeName: string,
   categories: readonly SingleModeCategory[] = SINGLE_MODE_CATEGORIES,
 ): string {
+  const ordered = orderCategories(categories, typeName);
   return [
     INTRO,
     PAYOFF_TEST,
-    categorySection(categories),
-    responseFormat(categories),
+    categorySection(ordered),
+    responseFormat(ordered),
   ].join('\n\n');
 }

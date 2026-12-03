@@ -131,12 +131,13 @@ export function parseSingleModeAnswer(
 }
 
 /**
- * Runs the detector for one type and returns the candidates to annotate, in
- * insertion order. Single mode returns at most one.
+ * Runs the detector for type `typeName` and returns the candidates to annotate,
+ * in insertion order. Single mode returns at most one.
  */
 export async function detectCredit(
   mode: AnalysisMode,
   categories: readonly HeuristicCategory[],
+  typeName: string,
   userPrompt: string,
   call: ClaudeCall,
 ): Promise<TCResult[]> {
@@ -146,7 +147,10 @@ export async function detectCredit(
       if (offered.length === 0) {
         return [];
       }
-      const answer = await call(createSingleModePrompt(offered), userPrompt);
+      const answer = await call(
+        createSingleModePrompt(typeName, offered),
+        userPrompt,
+      );
       const result = parseSingleModeAnswer(answer, offered);
       return result ? [result] : [];
     }
