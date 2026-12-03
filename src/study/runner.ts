@@ -44,7 +44,7 @@ export async function buildItemPrompt(item: StudyItem): Promise<string> {
   return createUserPrompt(context);
 }
 
-function parseVerdict(value: unknown): {
+export function parseVerdict(value: unknown): {
   fired: boolean | null;
   reportedCategory: string | null;
   error: string | null;
