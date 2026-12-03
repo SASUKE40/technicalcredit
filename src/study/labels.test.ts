@@ -1,8 +1,9 @@
+import * as fs from 'fs';
 import * as path from 'path';
 
 import { setExtensionPath } from '@/context/javaParser';
 import { HEURISTIC_CATEGORIES } from '@/prompts/heuristics';
-import { loadDataset, parseLabel } from '@/study/labels';
+import { loadDataset, loadRaterLabels, parseLabel } from '@/study/labels';
 import { buildItemPrompt } from '@/study/runner';
 
 const ROOT = path.join(__dirname, '../..');
@@ -62,6 +63,48 @@ describe('parseLabel', () => {
 
 describe('study dataset', () => {
   const items = loadDataset(ITEMS_DIR);
+  const folders = fs
+    .readdirSync(ITEMS_DIR, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+
+  test.each(folders)('%s has a label.json that parses', (folder) => {
+    const raw: unknown = JSON.parse(
+      fs.readFileSync(path.join(ITEMS_DIR, folder, 'label.json'), 'utf-8'),
+    );
+    expect(parseLabel(raw).id).toBe(folder);
+  });
+
+  test('every Java file in an item folder is free of comments', () => {
+    for (const folder of folders) {
+      const dir = path.join(ITEMS_DIR, folder);
+      for (const file of fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith('.java'))) {
+        const source = fs.readFileSync(path.join(dir, file), 'utf-8');
+        expect([`${folder}/${file}`, /\/\/|\/\*/.test(source)]).toEqual([
+          `${folder}/${file}`,
+          false,
+        ]);
+      }
+    }
+  });
+
+  test('every second-labeller file parses and matches its item', () => {
+    const raters = new Set(
+      folders.flatMap((folder) =>
+        fs
+          .readdirSync(path.join(ITEMS_DIR, folder))
+          .map((f) => /^label-(.+)\.json$/.exec(f)?.[1])
+          .filter((r): r is string => r !== undefined),
+      ),
+    );
+    for (const rater of raters) {
+      const { labels, missing } = loadRaterLabels(items, ITEMS_DIR, rater);
+      expect(labels.length + missing.length).toBe(items.length);
+    }
+  });
 
   test('has a credit and a no-credit twin for every pair', () => {
     expect(items.length).toBeGreaterThanOrEqual(6);
