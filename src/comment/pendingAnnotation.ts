@@ -147,6 +147,16 @@ export class PendingAnnotation
     await this.deleteItems(items);
   }
 
+  /** True when `line` of `uri` is inside a preview that has not been accepted. */
+  isPending(uri: vscode.Uri, line: number): boolean {
+    return this.pendingItems.some(
+      (p) =>
+        sameDocument(p.uri, uri) &&
+        line >= p.lines.start &&
+        line <= p.lines.end,
+    );
+  }
+
   provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
     return this.pendingItems
       .filter((p) => sameDocument(p.uri, document.uri))

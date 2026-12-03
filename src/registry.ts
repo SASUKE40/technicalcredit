@@ -3,6 +3,11 @@ import * as vscode from 'vscode';
 import { analyseForTC } from '@/analyse';
 import { registerClaudeSettings } from '@/claudeSettings';
 import { PendingAnnotation } from '@/comment/pendingAnnotation';
+import {
+  AdrCodeLensProvider,
+  CREATE_ADR_COMMAND,
+  createAdrFromAnnotation,
+} from '@/createAdr';
 
 /** Registers all commands, providers, and subscriptions for the extension. */
 export function register(context: vscode.ExtensionContext): void {
@@ -34,6 +39,19 @@ export function register(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(
       'technicalcredit.analyseForTC',
       async () => await analyseForTC(annotationController),
+    ),
+
+    // Surfaces "Create ADR" above accepted annotations that link no ADR yet.
+    vscode.languages.registerCodeLensProvider(
+      { scheme: 'file', language: 'java' },
+      new AdrCodeLensProvider(annotationController),
+    ),
+
+    // Writes an ADR prefilled from an annotation and links the annotation to it.
+    vscode.commands.registerCommand(
+      CREATE_ADR_COMMAND,
+      async (uri?: unknown, line?: unknown) =>
+        await createAdrFromAnnotation(annotationController, uri, line),
     ),
   );
 

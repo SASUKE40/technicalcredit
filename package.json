@@ -17,7 +17,8 @@
   ],
   "activationEvents": [
     "onLanguage:java",
-    "onCommand:technicalcredit.analyseForTC"
+    "onCommand:technicalcredit.analyseForTC",
+    "onCommand:technicalcredit.createAdrFromAnnotation"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -33,6 +34,10 @@
       {
         "command": "technicalcredit.dismissTCComment",
         "title": "Technical Credit: Dismiss"
+      },
+      {
+        "command": "technicalcredit.createAdrFromAnnotation",
+        "title": "Technical Credit: Create ADR from Annotation"
       },
       {
         "command": "technicalcredit.setApiKey",
@@ -92,6 +97,10 @@
         {
           "command": "technicalcredit.dismissTCComment",
           "when": "false"
+        },
+        {
+          "command": "technicalcredit.createAdrFromAnnotation",
+          "when": "editorLangId == java"
         }
       ]
     }
