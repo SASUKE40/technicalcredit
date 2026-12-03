@@ -17,25 +17,29 @@ are committed under `study/runs/`.
 ```bash
 npm ci
 export ANTHROPIC_API_KEY=...        # or put it in the repo-root .env
-npm run pilot -- run                # 6 items × 5 repeats × 8 heuristics = 240 calls
+npm run pilot -- run --mode per-category   # 6 items × 5 repeats × 8 heuristics = 240 calls
+npm run pilot -- run --mode single         # 6 items × 5 repeats × 1 call = 30 calls
 npm run pilot -- report study/runs/<run-id>   # re-score a run offline
 npx jest src/study                  # offline unit tests, no API calls
 ```
 
-| Option / variable | Default             | Meaning                                          |
-| ----------------- | ------------------- | ------------------------------------------------ |
-| `--repeats`       | 5                   | Analyses per item                                |
-| `--concurrency`   | 2                   | Analyses in flight (each makes 8 parallel calls) |
-| `--items`         | all                 | Comma-separated item ids                         |
-| `--out`           | `study/runs/<time>` | Output directory                                 |
-| `TC_MODEL`        | `claude-sonnet-4-6` | Model, resolved by `src/utils/claude.ts`         |
-| `TC_TEMPERATURE`  | `0`                 | Temperature (`none` omits it)                    |
+| Option / variable | Default             | Meaning                                                                                                        |
+| ----------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `--repeats`       | 5                   | Analyses per item                                                                                              |
+| `--mode`          | `single`            | `single` (one call per analysis, as the extension's default) or `per-category` (8 parallel calls per analysis) |
+| `--concurrency`   | 2                   | Analyses in flight                                                                                             |
+| `--items`         | all                 | Comma-separated item ids                                                                                       |
+| `--out`           | `study/runs/<time>` | Output directory                                                                                               |
+| `TC_MODEL`        | `claude-sonnet-4-6` | Model, resolved by `src/utils/claude.ts`                                                                       |
+| `TC_TEMPERATURE`  | `0`                 | Temperature (`none` omits it)                                                                                  |
 
-Each run writes `config.json` (model, temperature, commit, items, repeats),
+Each run writes `config.json` (mode, model, temperature, commit, items, repeats),
 `calls.jsonl` (one line per call: verdict, error, latency, returned model,
 tokens), `analyses.jsonl` (wall-clock time per analysis), `results.json` and
 `results.md`. Token usage is captured through `setClaudeCallListener`, so cost
-is measured, not estimated.
+is measured, not estimated. In single mode each analysis is one call, so
+`calls.jsonl` has one line per analysis with `heuristic: null`, the returned
+`reportedCategory` and any valid ranked `alternatives`.
 
 ## Scope
 

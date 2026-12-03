@@ -84,18 +84,28 @@ Credit in Java source code?_
 1. **Context building** — When you trigger analysis, a [Tree-sitter](https://tree-sitter.github.io/)
    Java parser walks the AST from your cursor up to the nearest declaration and
    extracts structural metrics (fields, methods, imports, nested types).
-2. **Multi-heuristic analysis** — Eight specialised Claude agents run **in parallel**,
-   one per Technical Credit category:
-   _abstraction, modularity, API stability, automation, compliance readiness,
-   configurability, observability,_ and _reusability._
-   Each agent shares a common system prompt defining the TC schema but applies its
-   own category-specific detection rules.
+2. **Analysis** — The `technicalcredit.analysisMode` setting picks one of two modes:
+   - **`single`** (default): one Claude call weighs six categories, _abstraction,
+     modularity, API stability, configurability, observability_ and _reusability_,
+     against an explicit payoff test (which change does this make cheaper, and is the
+     mechanism used?). It returns at most one verdict, plus up to two ranked
+     alternative categories that are shown beside the preview but never inserted.
+     Automation and compliance readiness are left out because a single class cannot
+     show them.
+   - **`per-category`**: eight specialised Claude calls run **in parallel**, one per
+     category, including _automation_ and _compliance readiness_. Each shares a common
+     system prompt defining the TC schema but applies its own detection rules.
+
+   Both modes reuse the same category-specific criteria from `src/prompts/heuristics/`.
+   The prompt carries the file name only, never its folders.
+
 3. **ADR matching** — If the workspace contains Architecture Decision Records
    (markdown files under `docs/`), each detected candidate is matched against them
    in a follow-up Claude call. A clear match links the annotation to that ADR's id
    (e.g. `ADR-0007`); otherwise no `adr` field is emitted.
 4. **Preview & decide** — Only categories that actually detect Technical Credit
-   produce a candidate; so a construct may yield several annotations, one, or none at all.
+   produce a candidate. Single mode yields one annotation or none; per-category mode
+   may yield several.
    Any candidates are inserted as dimmed previews with **Accept** / **Dismiss** CodeLenses above.
    Accepting keeps the annotation; dismissing removes it.
 
@@ -140,10 +150,11 @@ is git-ignored and excluded from the `.vsix`.
 
 ### Settings
 
-| Setting                       | Default             | Env override     | Description                                                      |
-| ----------------------------- | ------------------- | ---------------- | ---------------------------------------------------------------- |
-| `technicalcredit.model`       | `claude-sonnet-4-6` | `TC_MODEL`       | Claude model ID used for every heuristic call                    |
-| `technicalcredit.temperature` | `0`                 | `TC_TEMPERATURE` | Sampling temperature; `null` (or `none` in the env var) omits it |
+| Setting                        | Default             | Env override     | Description                                                                       |
+| ------------------------------ | ------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `technicalcredit.model`        | `claude-sonnet-4-6` | `TC_MODEL`       | Claude model ID used for every heuristic call                                     |
+| `technicalcredit.temperature`  | `0`                 | `TC_TEMPERATURE` | Sampling temperature; `null` (or `none` in the env var) omits it                  |
+| `technicalcredit.analysisMode` | `single`            | —                | `single`: one call, at most one annotation; `per-category`: one call per category |
 
 Every call logs the requested model, the model ID the API returned, token usage, and
 latency to the **TechnicalCredit** output channel.
@@ -212,7 +223,8 @@ Remaining heuristics do not yet have dedicated live fixture coverage.
 src/
 ├── extension.ts              # Entry point: init parser + register commands
 ├── registry.ts               # Wires up commands and CodeLens providers
-├── analyse.ts                # Orchestrator: runs all heuristics in parallel
+├── analyse.ts                # Command: builds context, previews annotations
+├── detectCredit.ts           # vscode-free detector: single and per-category modes
 ├── claudeSettings.ts         # Settings + SecretStorage key → Claude client; key commands
 ├── context/                  # Cursor → AST → construct metrics
 │   ├── buildContext.ts
@@ -224,6 +236,7 @@ src/
 │   └── pendingAnnotation.ts  # Preview decorations + Accept/Dismiss CodeLenses
 ├── prompts/
 │   ├── systemPrompt.ts       # Shared TC schema / response format
+│   ├── singleModePrompt.ts   # One prompt over the six in-scope categories
 │   ├── userPrompts.ts        # Builds the user message from context
 │   ├── adrPrompt.ts          # Prompt for matching a candidate to an ADR
 │   └── heuristics/           # 8 category-specific prompts
@@ -241,8 +254,8 @@ src/
 - **ADR matching requires a `docs/` folder.** ADRs are discovered only from markdown
   files under `docs/` in the first workspace folder; annotations link to an ADR only
   when one is present and clearly matches.
-- **Requires network access and a valid API key.** Each analysis makes eight live
-  Claude API calls (one per heuristic, 30s timeout each), plus one additional call
+- **Requires network access and a valid API key.** Each analysis makes one live
+  Claude API call in single mode, or eight in per-category mode (30s timeout each), plus one additional call
   per detected candidate when ADRs are present. Analysis stops with a prompt to run
   **Technical Credit: Set API Key** when no key is available.
 - **No caching or deduplication.** The same construct analyzed twice fires the full
