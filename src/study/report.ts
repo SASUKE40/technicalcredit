@@ -32,10 +32,14 @@ export function renderReport(
   config: RunConfig,
   labels: ItemLabel[],
   r: StudyResults,
+  labelSource = 'label.json',
 ): string {
   const b = r.baselines;
   const mode = config.mode ?? 'per-category';
   const callsPerAnalysis = mode === 'single' ? 1 : config.heuristics.length;
+  const unscored = HEURISTIC_CATEGORIES.filter(
+    (c) => !r.scoredCategories.includes(c),
+  );
   const cell = (itemId: string, category: string) => {
     const p = r.pairs.find(
       (x) => x.itemId === itemId && x.category === category,
@@ -55,6 +59,8 @@ export function renderReport(
     `- Models (as returned by the API): ${r.models.join(', ') || 'unknown'}`,
     `- Requested model / temperature: ${config.model} / ${config.temperature ?? 'omitted'}`,
     `- Mode: ${mode}`,
+    `- Scored categories: ${r.scoredCategories.join(', ')}${unscored.length > 0 ? ` (left out: ${unscored.join(', ')})` : ''}`,
+    `- Labels: ${labelSource}`,
     `- Items × repeats × calls per analysis: ${config.itemIds.length} × ${config.repeats} × ${callsPerAnalysis} = ${r.calls.total} calls (${r.calls.errors} errors)`,
     `- Tokens: ${r.tokens.input} in / ${r.tokens.output} out (${r.tokens.callsWithUsage} calls with usage)`,
     `- Cost: ${r.costUsd.total === null ? 'n/a' : `$${r.costUsd.total.toFixed(2)}`} total, ${r.costUsd.perAnalysis === null ? 'n/a' : `$${r.costUsd.perAnalysis.toFixed(3)}`} per analysis`,
@@ -73,7 +79,7 @@ export function renderReport(
     '',
     `- Pair-level flip rate: ${pct(r.pairFlipRate)}; item-level flip rate: ${pct(r.itemFlipRate)}`,
     `- Mean categories firing per analysis: credit ${r.meanFiredCategories.credit?.toFixed(2) ?? 'n/a'}, no-credit ${r.meanFiredCategories.noCredit?.toFixed(2) ?? 'n/a'}`,
-    `- Fired answers whose \`category\` differs from the heuristic asked: ${pct(r.categoryDrift)}`,
+    `- Fired answers whose \`category\` differs from the heuristic asked: ${r.mode === 'single' ? 'n/a in single mode' : pct(r.categoryDrift)}`,
     '',
     '## Item level (does any category fire?)',
     '',
@@ -100,17 +106,17 @@ export function renderReport(
     'Per-category counts (too few items for per-category percentages to mean much):',
     '',
     ...SCORE_HEADER,
-    ...HEURISTIC_CATEGORIES.map((c) => scoreRow(c, r.perCategory[c])),
+    ...r.perCategory.map((c) => scoreRow(c.category, c.scores)),
     '',
     '## Votes per pair',
     '',
     'Cell = label (Y/N/?) then fired/valid repeats.',
     '',
-    `| Item | ${HEURISTIC_CATEGORIES.join(' | ')} |`,
-    `| --- | ${HEURISTIC_CATEGORIES.map(() => '---').join(' | ')} |`,
+    `| Item | ${r.scoredCategories.join(' | ')} |`,
+    `| --- | ${r.scoredCategories.map(() => '---').join(' | ')} |`,
     ...labels.map(
       (l) =>
-        `| ${l.id} | ${HEURISTIC_CATEGORIES.map((c) => cell(l.id, c)).join(' | ')} |`,
+        `| ${l.id} | ${r.scoredCategories.map((c) => cell(l.id, c)).join(' | ')} |`,
     ),
     '',
     '## Primary category and twin discrimination',

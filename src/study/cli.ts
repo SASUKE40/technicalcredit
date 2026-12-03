@@ -10,7 +10,7 @@ import {
   type AnalysisMode,
 } from '@/detectCredit';
 import { loadDataset } from '@/study/labels';
-import { computeResults } from '@/study/metrics';
+import { computeResults, SCORED_CATEGORIES } from '@/study/metrics';
 import { priceOf } from '@/study/pricing';
 import { renderReport } from '@/study/report';
 import { readJsonl, runPilot } from '@/study/runner';
@@ -77,7 +77,10 @@ export function report(root: string, runDir: string): string {
   const analyses = readJsonl<AnalysisRecord>(
     path.join(runDir, 'analyses.jsonl'),
   );
-  const results = computeResults(labels, calls, analyses, priceOf);
+  const results = computeResults(labels, calls, analyses, priceOf, {
+    mode: config.mode ?? 'per-category',
+    scoredCategories: SCORED_CATEGORIES,
+  });
   fs.writeFileSync(
     path.join(runDir, 'results.json'),
     JSON.stringify(results, null, 2) + '\n',

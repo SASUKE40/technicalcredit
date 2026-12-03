@@ -1,4 +1,6 @@
+import type { AnalysisMode } from '@/detectCredit';
 import { HEURISTIC_CATEGORIES, HeuristicCategory } from '@/prompts/heuristics';
+import { SINGLE_MODE_CATEGORIES } from '@/prompts/singleModePrompt';
 import type {
   AnalysisRecord,
   CallRecord,
@@ -6,6 +8,25 @@ import type {
   LabelValue,
   Price,
 } from '@/study/types';
+
+/**
+ * Categories the study scores. Automation and compliance-readiness are left
+ * out because a single class cannot show either, so no item can be positive.
+ * Their prompts stay in the plugin; their calls still count towards cost.
+ */
+export const SCORED_CATEGORIES: readonly HeuristicCategory[] =
+  SINGLE_MODE_CATEGORIES;
+
+export interface ScoringOptions {
+  mode: AnalysisMode;
+  scoredCategories: readonly HeuristicCategory[];
+}
+
+/** Scores every category; the study CLI passes SCORED_CATEGORIES explicitly. */
+export const DEFAULT_SCORING: ScoringOptions = {
+  mode: 'per-category',
+  scoredCategories: HEURISTIC_CATEGORIES,
+};
 
 export interface Confusion {
   tp: number;
@@ -54,10 +75,13 @@ export interface Hypothesis {
 }
 
 export interface StudyResults {
+  mode: AnalysisMode;
+  /** Only these categories enter pairs, pooled scores, item verdicts and baselines. */
+  scoredCategories: HeuristicCategory[];
   pairs: PairOutcome[];
   items: ItemOutcome[];
   pooled: Scores;
-  perCategory: Record<HeuristicCategory, Scores>;
+  perCategory: { category: HeuristicCategory; scores: Scores }[];
   baselines: {
     pairAlwaysYes: Scores;
     pairAlwaysNo: Scores;
@@ -75,6 +99,7 @@ export interface StudyResults {
   }[];
   twinDiscrimination: { pair: string; discriminated: boolean | null }[];
   meanFiredCategories: { credit: number | null; noCredit: number | null };
+  /** Per-category mode only: a single-mode call is not asked about one category. */
   categoryDrift: number | null;
   calls: { total: number; errors: number };
   latencyMs: { p50: number | null; p95: number | null; max: number | null };
@@ -152,40 +177,99 @@ function mean(values: number[]): number | null {
     : values.reduce((a, b) => a + b, 0) / values.length;
 }
 
-function pairOutcomes(labels: ItemLabel[], calls: CallRecord[]): PairOutcome[] {
-  return labels.flatMap((label) =>
-    HEURISTIC_CATEGORIES.map((category) => {
-      const mine = calls.filter(
-        (c) => c.itemId === label.id && c.heuristic === category,
+/** One analysis (item × repeat): every call it made. */
+interface Analysis {
+  itemId: string;
+  repeat: number;
+  calls: CallRecord[];
+}
+
+function analysesOf(itemId: string, calls: CallRecord[]): Analysis[] {
+  const mine = calls.filter((c) => c.itemId === itemId);
+  return [...new Set(mine.map((c) => c.repeat))]
+    .sort((a, b) => a - b)
+    .map((repeat) => ({
+      itemId,
+      repeat,
+      calls: mine.filter((c) => c.repeat === repeat),
+    }));
+}
+
+/**
+ * The analysis's verdict on one category: null when every relevant call
+ * errored, undefined when no call was relevant. In single mode the reported
+ * category counts as yes and every other category as no, so pair-level
+ * metrics stay comparable with per-category runs.
+ */
+function verdictOf(
+  analysis: Analysis,
+  category: HeuristicCategory,
+  mode: AnalysisMode,
+): boolean | null | undefined {
+  switch (mode) {
+    case 'per-category': {
+      const relevant = analysis.calls.filter((c) => c.heuristic === category);
+      if (relevant.length === 0) {
+        return undefined;
+      }
+      const valid = relevant.filter((c) => c.fired !== null);
+      return valid.length === 0 ? null : valid.some((c) => c.fired === true);
+    }
+    case 'single': {
+      const valid = analysis.calls.filter((c) => c.fired !== null);
+      if (valid.length === 0) {
+        return analysis.calls.length === 0 ? undefined : null;
+      }
+      return valid.some(
+        (c) => c.fired === true && c.reportedCategory === category,
       );
-      const fired = mine.filter((c) => c.fired === true).length;
-      const notFired = mine.filter((c) => c.fired === false).length;
+    }
+    default: {
+      const unhandled: never = mode;
+      throw new Error(`unknown analysis mode ${String(unhandled)}`);
+    }
+  }
+}
+
+function pairOutcomes(
+  labels: ItemLabel[],
+  calls: CallRecord[],
+  { mode, scoredCategories }: ScoringOptions,
+): PairOutcome[] {
+  return labels.flatMap((label) => {
+    const analyses = analysesOf(label.id, calls);
+    return scoredCategories.map((category) => {
+      const verdicts = analyses.map((a) => verdictOf(a, category, mode));
+      const fired = verdicts.filter((v) => v === true).length;
+      const notFired = verdicts.filter((v) => v === false).length;
       return {
         itemId: label.id,
         category,
         label: label.categories[category],
         fired,
         notFired,
-        errors: mine.length - fired - notFired,
+        errors: verdicts.filter((v) => v === null).length,
         majority: majorityOf(fired, notFired),
         flipped: fired > 0 && notFired > 0,
       };
-    }),
-  );
+    });
+  });
 }
 
-function itemOutcomes(labels: ItemLabel[], calls: CallRecord[]): ItemOutcome[] {
+function itemOutcomes(
+  labels: ItemLabel[],
+  calls: CallRecord[],
+  { mode, scoredCategories }: ScoringOptions,
+): ItemOutcome[] {
   return labels.map((label) => {
-    const mine = calls.filter((c) => c.itemId === label.id);
-    const repeats = [...new Set(mine.map((c) => c.repeat))].sort(
-      (a, b) => a - b,
+    const verdicts = analysesOf(label.id, calls).map((a) =>
+      scoredCategories.map((c) => verdictOf(a, c, mode)),
     );
-    const perRepeat = repeats.map((r) => {
-      const valid = mine.filter((c) => c.repeat === r && c.fired !== null);
-      return valid.length === 0 ? null : valid.some((c) => c.fired === true);
-    });
-    const firedCounts = repeats.map(
-      (r) => mine.filter((c) => c.repeat === r && c.fired === true).length,
+    const perRepeat = verdicts.map((vs) =>
+      vs.some((v) => typeof v === 'boolean') ? vs.includes(true) : null,
+    );
+    const firedCounts = verdicts.map(
+      (vs) => vs.filter((v) => v === true).length,
     );
     const yes = perRepeat.filter((v) => v === true).length;
     const no = perRepeat.filter((v) => v === false).length;
@@ -300,32 +384,36 @@ export function evaluateHypotheses(
 /**
  * Scores detector calls against human labels. Pairs labelled "unsure" and
  * pairs whose repeats tie are excluded from precision/recall but still count
- * towards flip rate.
+ * towards flip rate. Categories outside `scoredCategories` are left out of
+ * every metric except call counts, tokens and cost.
  */
 export function computeResults(
   labels: ItemLabel[],
   calls: CallRecord[],
   analyses: AnalysisRecord[],
   priceOf: (model: string) => Price | undefined,
+  options: ScoringOptions = DEFAULT_SCORING,
 ): StudyResults {
-  const pairs = pairOutcomes(labels, calls);
-  const items = itemOutcomes(labels, calls);
+  const scoredCategories = HEURISTIC_CATEGORIES.filter((c) =>
+    options.scoredCategories.includes(c),
+  );
+  const scoring = { mode: options.mode, scoredCategories };
+  const pairs = pairOutcomes(labels, calls, scoring);
+  const items = itemOutcomes(labels, calls, scoring);
   const scored = pairs.filter(
     (p): p is PairOutcome & { majority: boolean } =>
       p.label !== 'unsure' && p.majority !== null,
   );
   const truthOf = (p: PairOutcome) => p.label === 'yes';
 
-  const perCategory = Object.fromEntries(
-    HEURISTIC_CATEGORIES.map((c) => [
-      c,
-      confusionOf(
-        scored
-          .filter((p) => p.category === c)
-          .map((p) => ({ truth: truthOf(p), predicted: p.majority })),
-      ),
-    ]),
-  ) as Record<HeuristicCategory, Scores>;
+  const perCategory = scoredCategories.map((category) => ({
+    category,
+    scores: confusionOf(
+      scored
+        .filter((p) => p.category === category)
+        .map((p) => ({ truth: truthOf(p), predicted: p.majority })),
+    ),
+  }));
 
   const scoredItems = items.filter(
     (i): i is ItemOutcome & { majority: boolean } => i.majority !== null,
@@ -372,7 +460,12 @@ export function computeResults(
     },
   );
 
-  const fired = calls.filter((c) => c.fired === true);
+  const fired = calls.filter(
+    (c) =>
+      c.fired === true &&
+      c.heuristic !== null &&
+      scoredCategories.includes(c.heuristic),
+  );
   const latencies = analyses.map((a) => a.latencyMs);
   const withUsage = calls.filter(
     (c) => c.inputTokens !== null && c.outputTokens !== null,
@@ -386,6 +479,8 @@ export function computeResults(
     );
 
   const partial: Omit<StudyResults, 'hypotheses'> = {
+    mode: options.mode,
+    scoredCategories,
     pairs,
     items,
     pooled: confusionOf(
@@ -430,10 +525,13 @@ export function computeResults(
       credit: firedByVariant('credit'),
       noCredit: firedByVariant('no-credit'),
     },
-    categoryDrift: ratio(
-      fired.filter((c) => c.reportedCategory !== c.heuristic).length,
-      fired.length,
-    ),
+    categoryDrift:
+      options.mode === 'single'
+        ? null
+        : ratio(
+            fired.filter((c) => c.reportedCategory !== c.heuristic).length,
+            fired.length,
+          ),
     calls: {
       total: calls.length,
       errors: calls.filter((c) => c.error !== null).length,
