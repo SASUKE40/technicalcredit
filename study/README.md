@@ -9,8 +9,8 @@ Results and interpretation: [sprint-1-results.md](sprint-1-results.md).
 
 This file is the pre-registration. The Sprint 1 dataset, labels, metrics and
 hypotheses (from [Scope](#scope) on) were committed before the first billed
-run and stay as they were. The [Sprint 2 pre-registration](#sprint-2-pre-registration-draft)
-below extends them and is still a draft. The results of every run are committed
+run and stay as they were. The [Sprint 2 pre-registration](#sprint-2-pre-registration)
+below extends them and was signed off on Dec 2 2026, before any Sprint 2 run. The results of every run are committed
 under `study/runs/`.
 
 ## Running it
@@ -75,13 +75,13 @@ identity from its `label.json`, and writes `study/items/<id>/label-<rater>.json`
 It never overwrites an existing rater file. Run `npm run format` before
 committing the imported labels.
 
-## Sprint 2 pre-registration (draft)
+## Sprint 2 pre-registration
 
-> **Draft for team sign-off.** Nothing in this section is final until the team
-> agrees it. No Sprint 2 run starts before sign-off, before labeller 2 has
-> finished and before the gold labels are adjudicated. Once signed off, this
-> section is frozen like the Sprint 1 one, and later changes are added as dated
-> amendments.
+> **Signed off Dec 2 2026, before any Sprint 2 run.** This section is now frozen
+> like the Sprint 1 one; later changes are added as dated amendments at its end.
+> No Sprint 2 run starts before labeller 2 has finished and the gold labels are
+> adjudicated. The decisions taken at sign-off are listed under
+> [Decisions at sign-off](#decisions-at-sign-off).
 
 Sprint 2 adds a single-output analysis mode and four twin pairs, and narrows
 scoring to the categories a single class can show. H1 to H6 and their
@@ -133,17 +133,27 @@ Category drift is reported for per-category runs only.
 ### Labels and agreement
 
 1. Labeller 1 finalises `label.json` for the 8 new items, using
-   [labelling-guide.md](labelling-guide.md).
-2. A blind labeller 2, who has not opened any `label.json`, labels all 14 items
-   from a `blind-export`, so folder names don't reveal the variant, and the
-   labels are brought back with `blind-import` as `label-r2.json`. George's existing set for the 6 Sprint 1 items becomes
-   `label-r3.json`, a sensitivity check: he had read the Sprint 1 labels, so it
-   is not blind.
-3. `npm run pilot -- agreement r2` reports raw Cohen's κ before any discussion:
+   [labelling-guide.md](labelling-guide.md). These labels are an AI-assisted
+   draft reviewed against the guide, marked `Labeller 1 (AI-assisted draft,
+pending George's confirmation)`, and were committed before the export for
+   labeller 2. The 6 Sprint 1 items keep their Sprint 1 labels.
+2. **Labeller 2 is an AI model, not a person.** It labels all 14 items blind,
+   working only from a `blind-export` folder: the Java files under random
+   folder names, a blank template, the instructions and the labelling guide.
+   It never sees `label.json`, the item or pair names, the key file, the prompts
+   or any run output. Its labels are brought back with `blind-import` as
+   `label-r2.json`, and every result that uses them says they come from an AI.
+   A human blind labeller is still recommended; if one labels the export later,
+   their set is added as another rater and reported next to the AI's.
+3. George's set for the 6 Sprint 1 items is `label-r3.json`, a sensitivity
+   check only: he had read the Sprint 1 labels, so it is not blind.
+4. `npm run pilot -- agreement r2` reports raw Cohen's κ before any discussion:
    pooled over the 84 pairs, per category and on `tc`, with `unsure` both kept
    as a third value and excluded, plus every disagreement.
-4. Disagreements are then adjudicated into `label.json`, the gold labels, and
-   the guide is updated where a definition caused a disagreement.
+5. Disagreements are then adjudicated into `label.json`, the gold labels, and
+   the guide is updated where a definition caused a disagreement. Because both
+   labellers are AI-assisted, κ measures agreement between two readings of the
+   guide, not between two independent human experts, and is reported that way.
 
 Headline numbers are scored against the gold labels. Every run is also
 re-scored offline against each labeller on their own with
@@ -161,9 +171,16 @@ ratios, so they scale from 3 pairs to 7.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | H7  | On the same items, single-mode pooled pair-level F1 beats per-category pooled F1, and single-mode pooled accuracy beats always-no accuracy |
 
+H7 passes only if both parts hold, on the 14 items and 6 scored categories,
+scored against the adjudicated gold labels, with Sonnet at temperature 0 and 5
+repeats on both sides. It is also re-scored against each labeller on their own.
+
 H7 compares two results. The per-category side pools one Sprint 1
 per-category Sonnet run (the 6 Sprint 1 items) with a new per-category run on
-the 8 new items, rather than paying to rerun the old items:
+the 8 new items, rather than paying to rerun the old items. The Sprint 1 run is
+`study/runs/2026-11-17-sonnet-4-6-5fedccc`, the reference run of
+[sprint-1-results.md](sprint-1-results.md), fixed here before any Sprint 2
+run:
 `report <sprint-1-run> <new-run> --out <pooled>`. `h7 <single-mode-run> <pooled>`
 then evaluates it mechanically (`evaluateH7` in `src/study/metrics.ts`).
 Pooling needs the same model, temperature and repeats, and the two Sprint 1
@@ -180,20 +197,49 @@ must pass `--mode per-category` explicitly.
 | Single mode, Sonnet, all 14 items                    | 70    | $0.50        |
 | Single mode, DeepSeek Flash, all 14 items (optional) | 70    | under $0.05  |
 
-### Open for sign-off
+### Decisions at sign-off
 
-- The single-mode prompt wording, which needs team review before any run.
-- Restricting the item-level verdict to the 6 scored categories.
-- Which Sprint 1 Sonnet run goes into the H7 pool: `2026-11-17-sonnet-4-6-5fedccc`
-  is the rerun the Sprint 1 write-up uses.
-- Who labeller 2 is. The 8 new items' `label.json` files are still drafts,
-  and labeller 1 must replace them before labeller 2 starts.
+- **Single-mode prompt.** The wording in `src/prompts/singleModePrompt.ts` is
+  approved with two changes made after review, before any run:
+  - The payoff test no longer gives example mechanisms ("an interface with one
+    hard-wired implementation", "listeners registered at runtime" and
+    similar), because they described how the twins were built.
+  - The six categories are listed in a fixed order per type, from a hash of
+    the type name, instead of one global order with abstraction first. Repeats
+    of an item see the same prompt, and twins that share an anchor name share
+    an order. Each single-mode call records `categoryOrder` in `calls.jsonl`.
+- **Item-level verdict.** A class counts as predicted TC only when one of the
+  6 scored categories fires, in both modes.
+- **Sprint 1 reporting.** Sprint 1 runs are reported twice: as committed, over
+  the original 8 categories, and re-scored over the 6. Re-scored, the Sonnet
+  run's F1 goes from 26.7% to 28.6% and accuracy from 76.1% to 70.6%, against
+  85.3% for always-no. The DeepSeek Flash run's flip rate rises above 5%, so
+  its H1 flips from pass to fail. The committed Sprint 1 `results.*` files are
+  left as they were.
+- **H7 pool.** The Sprint 1 side of H7 is
+  `2026-11-17-sonnet-4-6-5fedccc` (see [Hypotheses](#hypotheses)).
+- **Labellers.** Labeller 1 is an AI-assisted draft pending George's
+  confirmation; labeller 2 is an AI working blind from the anonymised export;
+  George's Sprint 1 set is `label-r3.json`. A human blind labeller is still
+  recommended.
 
-Rescoring the Sprint 1 runs over the 6 categories changes their numbers. For
-the Sonnet run, F1 goes from 26.7% to 28.6% and accuracy from 76.1% to 70.6%,
-against 85.3% for always-no. The DeepSeek Flash run's flip rate rises above
-5%, so its H1 flips from pass to fail. The committed Sprint 1 `results.*`
-files are left as they were.
+### Sprint 2 threats to validity
+
+These add to the Sprint 1 [threats](#threats-to-validity).
+
+- **AI labellers.** Labeller 2 is an AI, and labeller 1 is AI-assisted. Their
+  agreement may be inflated by shared model biases, and neither replaces a
+  human expert. Results say so wherever they use these labels.
+- **Category order.** Only 8 anchor names seed the order, so the first slot is
+  not balanced across categories. `PriceList` (primary api-stability) lists
+  api-stability first. The seed was not re-picked, because that would tune on
+  the evaluation items. `categoryOrder` allows a post-hoc position check.
+- **Criteria leakage.** The OPRO-tuned criteria shared by both modes still name
+  concrete signs, such as injected collaborators and registered listeners,
+  that resemble how the twins were built. They affect both modes equally.
+- **Mixed run dates.** The per-category side of H7 pools a Sprint 1 run from
+  Nov 17 2026 with a new run, so model drift between the dates could affect
+  the comparison. The returned model id is logged per call.
 
 ## Scope
 
