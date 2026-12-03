@@ -1,0 +1,22 @@
+{
+  "id": "strategy-credit",
+  "pair": "strategy",
+  "variant": "credit",
+  "file": "QuoteService.java",
+  "anchor": "QuoteService",
+  "tc": true,
+  "primaryCategory": "configurability",
+  "categories": {
+    "abstraction": "yes",
+    "modularity": "yes",
+    "api-stability": "yes",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "yes",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": ["strategy"],
+  "rationale": "Switching shipping algorithms is cheaper because shipping.rule is read from supplied Properties and quote uses that selection to invoke an injected RateRule, with three implementations visible. The supplied registry also permits adding or removing independent rules without editing QuoteService. Accepting Map and copying it with Map.copyOf protects the stored registry from caller mutation while allowing its internal representation to change behind the same public surface.",
+  "labeller": "George Lin"
+}

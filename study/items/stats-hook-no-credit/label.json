@@ -1,0 +1,22 @@
+{
+  "id": "stats-hook-no-credit",
+  "pair": "stats-hook",
+  "variant": "no-credit",
+  "file": "PriceCache.java",
+  "anchor": "PriceCache",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Records hits and misses, but only as private counters that nothing can read and as System.out lines, so the cache cannot be monitored or wired to metrics without editing it: the instrumentation has no payoff.",
+  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+}

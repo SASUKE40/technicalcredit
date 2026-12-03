@@ -1,0 +1,22 @@
+{
+  "id": "adapter-no-credit",
+  "pair": "adapter",
+  "variant": "no-credit",
+  "file": "EmailSender.java",
+  "anchor": "EmailSender",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": [],
+  "rationale": "EmailSender is a forwarding-wrapper look-alike: submit accepts AcmeMessage and both methods return vendor status codes unchanged, so replacing the vendor still affects callers. Injecting the concrete AcmeMailClient does not establish an interchangeable domain contract, and no configuration, extension hook, or reusable workflow is shown. The wrapper neither adapts to a distinct target interface nor implements the same subject contract as its delegate, so no central GoF role is established.",
+  "labeller": "George Lin"
+}

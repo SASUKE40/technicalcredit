@@ -1,0 +1,22 @@
+{
+  "id": "adapter-credit",
+  "pair": "adapter",
+  "variant": "credit",
+  "file": "EmailNotifier.java",
+  "anchor": "EmailNotifier",
+  "tc": true,
+  "primaryCategory": "abstraction",
+  "categories": {
+    "abstraction": "yes",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": ["adapter"],
+  "rationale": "Changing the mail vendor or its message API is cheaper because send translates domain strings into AcmeMessage, converts text to HTML, and maps vendor rejection codes to an exception behind Notifier. This translation is exercised by send itself, so the abstraction has a visible use even though only one vendor implementation is shown. The constructor still exposes AcmeMailClient, and the file shows neither independently registered behaviours nor a separate mechanism for evolving the public API.",
+  "labeller": "George Lin"
+}

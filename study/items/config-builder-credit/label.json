@@ -1,0 +1,22 @@
+{
+  "id": "config-builder-credit",
+  "pair": "config-builder",
+  "variant": "credit",
+  "file": "RateLimiter.java",
+  "anchor": "RateLimiter",
+  "tc": true,
+  "primaryCategory": "configurability",
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "yes",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": ["builder"],
+  "rationale": "Limits come from an immutable LimiterConfig built with defaults through a builder or from Properties, so operators can change the request limit and window without code changes (configurability).",
+  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "stats-hook-credit",
+  "pair": "stats-hook",
+  "variant": "credit",
+  "file": "PriceCache.java",
+  "anchor": "PriceCache",
+  "tc": true,
+  "primaryCategory": "observability",
+  "categories": {
+    "abstraction": "unsure",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "yes",
+    "reusability": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Every hit, miss (with load time) and eviction is reported to an injected CacheStats hook with a no-op default, so a metrics backend can be attached later without changing PriceCache (observability). Whether the single-purpose hook interface counts as abstraction credit is ambiguous.",
+  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+}

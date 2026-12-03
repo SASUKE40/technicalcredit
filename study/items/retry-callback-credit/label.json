@@ -1,0 +1,22 @@
+{
+  "id": "retry-callback-credit",
+  "pair": "retry-callback",
+  "variant": "credit",
+  "file": "RemoteCalls.java",
+  "anchor": "RemoteCalls",
+  "tc": true,
+  "primaryCategory": "reusability",
+  "categories": {
+    "abstraction": "no",
+    "modularity": "unsure",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "yes"
+  },
+  "designPatterns": [],
+  "rationale": "Retry with backoff is written once in a generic withRetry(Supplier) that any call can reuse, and the attempt count is supplied by the caller (reusability). Separating the retry policy from the calls may also count as modularity.",
+  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+}
