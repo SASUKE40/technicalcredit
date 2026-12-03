@@ -1,16 +1,17 @@
-# Sprint 1 pilot study
+# Pilot study
 
-Measures how accurate, how stable, how fast and how expensive the existing
-Technical Credit detector is on a small labelled dataset. The prompts and
-detection logic are not changed. The runner reuses the production path:
-`buildContextFromSource` → `createUserPrompt` → one `callClaude` per heuristic,
-in parallel, as `analyseForTC` does.
+Measures how accurate, how stable, how fast and how expensive the Technical
+Credit detector is on a small labelled dataset. The runner reuses the
+production path: `buildContextFromSource` → `createUserPrompt` → `callClaude`,
+as `analyseForTC` does.
 
 Results and interpretation: [sprint-1-results.md](sprint-1-results.md).
 
-This file is the pre-registration. The dataset, labels, metrics and hypotheses
-below were committed before the first billed run, and the results of every run
-are committed under `study/runs/`.
+This file is the pre-registration. The Sprint 1 dataset, labels, metrics and
+hypotheses (from [Scope](#scope) on) were committed before the first billed
+run and stay as they were. The [Sprint 2 pre-registration](#sprint-2-pre-registration-draft)
+below extends them and is still a draft. The results of every run are committed
+under `study/runs/`.
 
 ## Running it
 
@@ -20,6 +21,8 @@ export ANTHROPIC_API_KEY=...        # or put it in the repo-root .env
 npm run pilot -- run --mode per-category   # 6 items × 5 repeats × 8 heuristics = 240 calls
 npm run pilot -- run --mode single         # 6 items × 5 repeats × 1 call = 30 calls
 npm run pilot -- report study/runs/<run-id>   # re-score a run offline
+npm run pilot -- report study/runs/<run-id> --labels r2   # re-score against label-r2.json
+npm run pilot -- agreement r2       # Cohen's κ between label.json and label-r2.json
 npx jest src/study                  # offline unit tests, no API calls
 ```
 
@@ -40,6 +43,126 @@ tokens), `analyses.jsonl` (wall-clock time per analysis), `results.json` and
 is measured, not estimated. In single mode each analysis is one call, so
 `calls.jsonl` has one line per analysis with `heuristic: null`, the returned
 `reportedCategory` and any valid ranked `alternatives`.
+
+`report`, `report --labels` and `agreement` make no API calls. `--labels <rater>`
+writes `results-<rater>.json` and `results-<rater>.md` next to the run's
+`results.json`, so the gold-label results are never overwritten.
+
+## Sprint 2 pre-registration (draft)
+
+> **Draft for team sign-off.** Nothing in this section is final until the team
+> agrees it. No Sprint 2 run starts before sign-off, before labeller 2 has
+> finished and before the gold labels are adjudicated. Once signed off, this
+> section is frozen like the Sprint 1 one, and later changes are added as dated
+> amendments.
+
+Sprint 2 adds a single-output analysis mode and four twin pairs, and narrows
+scoring to the categories a single class can show. H1 to H6 and their
+thresholds are unchanged. H7 is new.
+
+### Dataset and scored categories
+
+- **Items:** 14 items, 7 twin pairs. The 3 Sprint 1 pairs, plus 4 pairs that
+  each target a category with no positive item so far:
+
+  | Pair           | Credit twin anchor | Primary category |
+  | -------------- | ------------------ | ---------------- |
+  | strategy       | `QuoteService`     | configurability  |
+  | adapter        | `EmailNotifier`    | abstraction      |
+  | observer       | `StockLevels`      | modularity       |
+  | config-builder | `RateLimiter`      | configurability  |
+  | immutable-api  | `PriceList`        | api-stability    |
+  | retry-callback | `RemoteCalls`      | reusability      |
+  | stats-hook     | `PriceCache`       | observability    |
+
+- **Scored categories (6):** abstraction, modularity, api-stability,
+  configurability, observability and reusability. That gives 14 × 6 = 84
+  (item, category) pairs.
+- **Left out:** automation and compliance-readiness. A single class cannot show
+  either, and neither has a positive item. They are left out of every reported
+  metric: pairs, pooled and per-category scores, the item-level verdict, flip
+  rate, category drift and the baselines. Their prompts stay in the plugin, and
+  in per-category runs their calls still count towards cost, tokens and the
+  call count. The list is `SCORED_CATEGORIES` in `src/study/metrics.ts`, and
+  every report states it.
+- **Item-level verdict:** an item is predicted TC when any _scored_ category
+  fires. In Sprint 1 any of the 8 categories counted.
+
+### Analysis mode
+
+`mode` is recorded in each run's `config.json` and compared as:
+
+- **`per-category`:** one call per category, as in Sprint 1. The call for a
+  category is that category's verdict.
+- **`single`:** one call per analysis that returns at most one category. The
+  reported category counts as yes and every other category as no, so
+  pair-level metrics stay comparable with per-category runs. A reported
+  category outside the scored 6, or one that isn't a category at all, counts
+  as no for every category. An analysis whose call errored is an error vote
+  for every category. Ranked `alternatives` are not scored.
+
+Category drift is reported for per-category runs only.
+
+### Labels and agreement
+
+1. Labeller 1 finalises `label.json` for the 8 new items, using
+   [labelling-guide.md](labelling-guide.md).
+2. A blind labeller 2, who has not opened any `label.json`, labels all 14 items
+   in `label-r2.json`. George's existing set for the 6 Sprint 1 items becomes
+   `label-r3.json`, a sensitivity check: he had read the Sprint 1 labels, so it
+   is not blind.
+3. `npm run pilot -- agreement r2` reports raw Cohen's κ before any discussion:
+   pooled over the 84 pairs, per category and on `tc`, with `unsure` both kept
+   as a third value and excluded, plus every disagreement.
+4. Disagreements are then adjudicated into `label.json`, the gold labels, and
+   the guide is updated where a definition caused a disagreement.
+
+Headline numbers are scored against the gold labels. Every run is also
+re-scored offline against each labeller on their own with
+`report --labels <rater>`. A hypothesis that passes or fails the same way under
+every labeller holds. One that flips is reported as label uncertainty, next to
+κ.
+
+### Hypotheses
+
+H1 to H6 keep their Sprint 1 statements and thresholds and are evaluated
+mechanically for every run, over the 6 scored categories. H2 and H3 are
+ratios, so they scale from 3 pairs to 7.
+
+| ID  | Hypothesis                                                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| H7  | On the same items, single-mode pooled pair-level F1 beats per-category pooled F1, and single-mode pooled accuracy beats always-no accuracy |
+
+H7 compares two runs. The per-category side pools the Sprint 1 per-category
+Sonnet runs (the 6 Sprint 1 items) with a new per-category run on the 8 new
+items, rather than paying to rerun the old items.
+
+### Planned runs (temperature 0, 5 repeats)
+
+`npm run pilot -- run` defaults to `--mode single`, so the per-category run
+must pass `--mode per-category` explicitly.
+
+| Run                                                  | Calls | Approx. cost |
+| ---------------------------------------------------- | ----- | ------------ |
+| Per-category, Sonnet, 8 new items only (`--items`)   | 320   | $2.20        |
+| Single mode, Sonnet, all 14 items                    | 70    | $0.50        |
+| Single mode, DeepSeek Flash, all 14 items (optional) | 70    | under $0.05  |
+
+### Open for sign-off
+
+- The single-mode prompt wording, which needs team review before any run.
+- Restricting the item-level verdict to the 6 scored categories.
+- How H7 pools runs: `report` scores one run at a time, so pooling the Sprint 1
+  and new per-category runs, and evaluating H7 mechanically, still needs a
+  small command or a documented manual step.
+- Who labeller 2 is. The 8 new items' `label.json` files are still drafts,
+  and labeller 1 must replace them before labeller 2 starts.
+
+Rescoring the Sprint 1 runs over the 6 categories changes their numbers. For
+the Sonnet run, F1 goes from 26.7% to 28.6% and accuracy from 76.1% to 70.6%,
+against 85.3% for always-no. The DeepSeek Flash run's flip rate rises above
+5%, so its H1 flips from pass to fail. The committed Sprint 1 `results.*`
+files are left as they were.
 
 ## Scope
 
