@@ -8,7 +8,7 @@
   "primaryCategory": "observability",
   "categories": {
     "abstraction": "unsure",
-    "modularity": "no",
+    "modularity": "unsure",
     "api-stability": "no",
     "automation": "no",
     "compliance-readiness": "no",
@@ -17,6 +17,6 @@
     "reusability": "no"
   },
   "designPatterns": [],
-  "rationale": "Every hit, miss (with load time) and eviction is reported to an injected CacheStats hook with a no-op default, so a metrics backend can be attached later without changing PriceCache (observability). Whether the single-purpose hook interface counts as abstraction credit is ambiguous.",
-  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+  "rationale": "Every hit, miss (with load time) and eviction is reported to an injected CacheStats hook with a no-op default, so a metrics backend can be attached later without changing PriceCache (observability). Abstraction is unsure: the cache depends only on injected contracts (CacheStats and the Function loader), but no second real implementation is visible. Modularity is unsure: a stats implementation plugs in as a separate unit, as listeners do in observer-credit, but there is one fixed slot and what plugs in is monitoring.",
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
 }

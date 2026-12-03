@@ -8,7 +8,7 @@
   "primaryCategory": "reusability",
   "categories": {
     "abstraction": "no",
-    "modularity": "unsure",
+    "modularity": "no",
     "api-stability": "no",
     "automation": "no",
     "compliance-readiness": "no",
@@ -17,6 +17,6 @@
     "reusability": "yes"
   },
   "designPatterns": [],
-  "rationale": "Retry with backoff is written once in a generic withRetry(Supplier) that any call can reuse, and the attempt count is supplied by the caller (reusability). Separating the retry policy from the calls may also count as modularity.",
-  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+  "rationale": "Retry with backoff is written once in a generic withRetry(Supplier), used for both a long and an int call, and the attempt count is supplied by the caller (reusability). There is no registration point, and the class still mixes the retry policy with the inventory calls on a concrete InventoryApi, so modularity is no.",
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
 }

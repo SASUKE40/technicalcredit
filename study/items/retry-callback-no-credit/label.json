@@ -18,5 +18,5 @@
   },
   "designPatterns": [],
   "rationale": "The same retry loop is copied into each fetch method with a hard-coded attempt count, so nothing can be reused and a new call means another copy.",
-  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
 }

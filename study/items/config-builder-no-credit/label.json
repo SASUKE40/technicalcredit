@@ -16,7 +16,7 @@
     "observability": "no",
     "reusability": "no"
   },
-  "designPatterns": ["builder"],
-  "rationale": "Has a builder-built LimiterConfig, but the builder only sets a name; the limit and window are compile-time constants, so the structure suggests configurability that is never realised.",
-  "labeller": "draft by Claude for George to confirm or rewrite (pre-run)"
+  "designPatterns": [],
+  "rationale": "Has a builder-built LimiterConfig, but the builder only sets a name; the limit and window are compile-time constants, so the structure suggests configurability that is never realised. The builder belongs to the helper, not the anchor, so no GoF pattern is listed.",
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
 }
