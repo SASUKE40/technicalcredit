@@ -32,6 +32,20 @@ export function findAdrs(workspaceRoot: string): AdrSummary[] {
     });
 }
 
+/**
+ * Returns the workspace-relative POSIX path of every markdown file under
+ * `docs/`, the folder ADRs are discovered in, without the summary cap.
+ */
+export function listDocsMarkdown(workspaceRoot: string): string[] {
+  const docsDir = path.join(workspaceRoot, 'docs');
+  if (!fs.existsSync(docsDir) || !fs.statSync(docsDir).isDirectory()) {
+    return [];
+  }
+  return collectMdFiles(docsDir).map((f) =>
+    path.relative(workspaceRoot, f).split(path.sep).join('/'),
+  );
+}
+
 function collectMdFiles(dir: string): string[] {
   const results: string[] = [];
   let entries: fs.Dirent[];
