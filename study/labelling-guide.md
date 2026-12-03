@@ -67,7 +67,10 @@ For every category, ask two questions:
 2. **Is there evidence in the code that the change was anticipated and the
    mechanism is actually used?** Examples are a second implementation, a value
    that really is injected or read from configuration, or a hook that is
-   actually called.
+   actually called. This shows the mechanism is used; whether it counts for a
+   given category is settled by that category's definition in §4. An injected
+   constructor value, for instance, is used, but it is configurability only if
+   §4.4 is met.
 
 If you can't answer both questions from the code in front of you, the label is
 not `yes`.
@@ -85,21 +88,22 @@ not `yes`.
 - **Don't use the prompts in `src/prompts/heuristics/` as the definition.**
   They are what is being evaluated. Labels written to match them would measure
   agreement with the prompts, not correctness.
-- **Write your labels into your own folder,** e.g. `study/labels-r2/<item-id>.json`.
-  Use the same fields as below, with your own `labeller` value.
+- **Write your labels where your instructions say.** For a blind export, that
+  is `label-<rater>.json` inside each `item-*` folder, as `INSTRUCTIONS.md`
+  says. Use the same fields as below, with your own `labeller` value.
 - **Time box:** about 10 minutes per item. If you are still torn after that,
   record `unsure` (see below) rather than agonising over it.
 
 ## 3. Fields
 
-| Field             | What to write                                                                                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tc`              | `true` if the anchor carries credit in at least one category, otherwise `false`.                                                                               |
-| `categories`      | `yes`, `no` or `unsure` for all 8 categories, including the two out of scope (§5). A class can carry several kinds of credit.                                  |
-| `primaryCategory` | The category whose payoff is clearest. Must be one you marked `yes`. `null` when `tc` is `false`.                                                              |
-| `designPatterns`  | The GoF patterns (§6) the anchor plays a central role in, whether or not they pay off. A look-alike usually keeps its pattern.                                 |
-| `rationale`       | One to three sentences: the change made cheaper, the evidence that it's used, and why any `unsure` is unsure. For a `no`, name the look-alike if there is one. |
-| `labeller`        | Your name or initials plus "(blind)".                                                                                                                          |
+| Field             | What to write                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tc`              | `true` if the anchor carries credit in at least one category, otherwise `false`.                                                                                                                 |
+| `categories`      | `yes`, `no` or `unsure` for all 8 categories, including the two out of scope (§5). A class can carry several kinds of credit.                                                                    |
+| `primaryCategory` | The category whose payoff is clearest. Must be one you marked `yes`. `null` when `tc` is `false`. The blind template has no such field: start the rationale with `Primary: <category>.` instead. |
+| `designPatterns`  | The GoF patterns (§6) the anchor plays a central role in, whether or not they pay off. A look-alike usually keeps its pattern.                                                                   |
+| `rationale`       | One to three sentences: the change made cheaper, the evidence that it's used, and why any `unsure` is unsure. For a `no`, name the look-alike if there is one.                                   |
+| `labeller`        | Your name or initials, plus "(blind)" if you labelled blind. An AI labeller writes "AI" in place of a name, e.g. `Labeller 2 (AI, blind)`.                                                       |
 
 **`yes` / `no` / `unsure`**
 
@@ -149,6 +153,12 @@ vendor, storage backend or algorithm, without editing the class or its callers.
   callers stay coupled to the vendor.
 - An interface added "for testing" with no second use visible.
 
+**One visible implementation.** An adapter whose contract hides a vendor or
+technology type is `yes` even with one implementation in the file: hiding the
+vendor is the second positive sign, and it is how the paper's email-vendor
+example works. One implementation with no hidden vendor type, built inline or
+with no visible second use, is `no`.
+
 **Paper link:** this is the paper's central example. _Platform Abstraction Layer_: "creates abstraction layers around third-party products and libraries, protecting application code from external API changes. When these products need replacing, adjustments are made only to the abstraction layer". The email-vendor edge service is another instance.
 
 ### 4.2 Modularity
@@ -175,6 +185,12 @@ no edits to existing ones.
 - A registration mechanism that exists, but with a hard-coded, fixed set of
   units.
 - Splitting into many classes that are all edited together for any change.
+
+**Registration point versus a single slot.** A registration point holds any
+number of units, such as a listener list or an injected map of handlers keyed
+by name. One fixed constructor slot for one collaborator is not a
+registration point; judge it under abstraction, or under the category of what
+plugs in (a stats hook is observability).
 
 **Typical confusion:** modularity versus abstraction. Abstraction is about
 _swapping_ an implementation. Modularity is about _adding or removing_
@@ -235,6 +251,12 @@ customer by changing config, without a rebuild.
 - Config is read, but only one valid value is accepted, or the value is ignored.
 - Magic numbers inline.
 
+**Injected scalars.** A constructor or method parameter (an attempt count, a
+capacity) is not configurability on its own, even though it is used. It
+counts when the file shows it coming from external configuration, such as
+properties, the environment or a config object built from them. With no such
+source in the file, label it `no`, not `unsure`.
+
 **Paper link:** not named in the CACM article. Definition is ours, from the project reference sheet's category.
 
 ### 4.5 Observability
@@ -260,6 +282,12 @@ monitoring or a metrics backend, without editing the class.
 - Counters kept in private fields that nothing can read.
 - Logging only an exception's message in a catch block.
 - An unused import of a metrics library.
+
+**Domain events versus observability.** Listener code that tells other parts
+of the domain about a business change (a stock level changed, so reorder) is
+modularity. It is observability only when the events or hooks are aimed at
+operators or tooling: hits, misses, timings, outcomes or health, in a form a
+metrics or logging backend can consume.
 
 **Paper link:** partial. A run-time _architecture fitness function_ "might monitor response times to keep them under a set threshold". Exposing measurable runtime state is what makes that possible.
 
@@ -337,6 +365,25 @@ GoF patterns, so leave them out.
    `labeller` to read "adjudicated".
 4. If a disagreement comes from an unclear definition in this guide, fix the
    guide and note the change. Don't re-label quietly.
+
+## Changes
+
+- **Dec 2 2026, after Sprint 2 adjudication.** Labeller 2 (AI, blind) raised
+  five issues, which caused or nearly caused disagreements:
+  - The blind template has no `primaryCategory`: §3 now asks for
+    `Primary: <category>.` in the rationale. Scoring uses the design primary for
+    every labeller; labeller 2's stated primary matched it on all 7 credit
+    twins.
+  - Injected scalars: §1 and §4.4 now say a used constructor value is not
+    configurability without an external config source. This settled three
+    `unsure`s as `no`.
+  - One visible implementation behind an adapter: §4.1 now says yes when a
+    vendor type is hidden.
+  - Domain events versus observability: §4.5 now separates them.
+  - The `labeller` format and the output path in §2 now match the blind export.
+  - Modularity: §4.2 now separates a registration point from a single slot.
+    This settled two modularity `unsure`s (strategy-credit as `yes`,
+    stats-hook-credit as `no`), and adapter-credit as `no`.
 
 ## Sources
 
