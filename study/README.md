@@ -23,6 +23,10 @@ npm run pilot -- run --mode single         # 6 items × 5 repeats × 1 call = 30
 npm run pilot -- report study/runs/<run-id>   # re-score a run offline
 npm run pilot -- report study/runs/<run-id> --labels r2   # re-score against label-r2.json
 npm run pilot -- agreement r2       # Cohen's κ between label.json and label-r2.json
+npm run pilot -- report <run-a> <run-b> --out study/runs/<pooled-id>   # pool runs into one result
+npm run pilot -- h7 <single-mode-dir> <per-category-dir>   # evaluate H7 from two results
+npm run pilot -- blind-export <export-dir>   # anonymised copy for a blind labeller
+npm run pilot -- blind-import <export-dir> r2   # map their label-r2.json files back
 npx jest src/study                  # offline unit tests, no API calls
 ```
 
@@ -44,9 +48,32 @@ is measured, not estimated. In single mode each analysis is one call, so
 `calls.jsonl` has one line per analysis with `heuristic: null`, the returned
 `reportedCategory` and any valid ranked `alternatives`.
 
-`report`, `report --labels` and `agreement` make no API calls. `--labels <rater>`
-writes `results-<rater>.json` and `results-<rater>.md` next to the run's
-`results.json`, so the gold-label results are never overwritten.
+Only `run` makes API calls. `--labels <rater>` writes `results-<rater>.json`
+and `results-<rater>.md` next to the run's `results.json`, so the gold-label
+results are never overwritten.
+
+**Pooling.** `report` with several run directories scores them as one result
+and writes `config.json`, `results.json` and `results.md` into `--out`, leaving
+the source runs untouched. It refuses runs that differ in mode, requested or
+returned model, temperature or repeats, and runs that share an item, so no item
+gets extra votes. `--labels` works on pools too.
+
+**H7.** `h7` reads the `results.json` (or `results-<rater>.json` with
+`--labels`) that `report` wrote in each directory, and refuses results that
+aren't one single-mode and one per-category result over the same items and
+scored categories.
+
+**Blind labelling.** `blind-export` copies each item's Java file into a folder
+named `item-<random hex>` with a blank `label-template.json`, plus
+`INSTRUCTIONS.md` and the labelling guide. No folder or file name says which
+twin is which. The key that maps folders to items is written outside the export
+(default `<export-dir>-key.json`, or `--key <file>`): keep it from the
+labeller. The labeller fills a `label-<rater>.json` in each folder.
+`blind-import` validates every file, takes only the judgements (`tc`,
+categories, design patterns, rationale, labeller), fills in the item's
+identity from its `label.json`, and writes `study/items/<id>/label-<rater>.json`.
+It never overwrites an existing rater file. Run `npm run format` before
+committing the imported labels.
 
 ## Sprint 2 pre-registration (draft)
 
@@ -108,7 +135,8 @@ Category drift is reported for per-category runs only.
 1. Labeller 1 finalises `label.json` for the 8 new items, using
    [labelling-guide.md](labelling-guide.md).
 2. A blind labeller 2, who has not opened any `label.json`, labels all 14 items
-   in `label-r2.json`. George's existing set for the 6 Sprint 1 items becomes
+   from a `blind-export`, so folder names don't reveal the variant, and the
+   labels are brought back with `blind-import` as `label-r2.json`. George's existing set for the 6 Sprint 1 items becomes
    `label-r3.json`, a sensitivity check: he had read the Sprint 1 labels, so it
    is not blind.
 3. `npm run pilot -- agreement r2` reports raw Cohen's κ before any discussion:
@@ -133,9 +161,13 @@ ratios, so they scale from 3 pairs to 7.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | H7  | On the same items, single-mode pooled pair-level F1 beats per-category pooled F1, and single-mode pooled accuracy beats always-no accuracy |
 
-H7 compares two runs. The per-category side pools the Sprint 1 per-category
-Sonnet runs (the 6 Sprint 1 items) with a new per-category run on the 8 new
-items, rather than paying to rerun the old items.
+H7 compares two results. The per-category side pools one Sprint 1
+per-category Sonnet run (the 6 Sprint 1 items) with a new per-category run on
+the 8 new items, rather than paying to rerun the old items:
+`report <sprint-1-run> <new-run> --out <pooled>`. `h7 <single-mode-run> <pooled>`
+then evaluates it mechanically (`evaluateH7` in `src/study/metrics.ts`).
+Pooling needs the same model, temperature and repeats, and the two Sprint 1
+Sonnet runs can't be pooled with each other because they share items.
 
 ### Planned runs (temperature 0, 5 repeats)
 
@@ -152,9 +184,8 @@ must pass `--mode per-category` explicitly.
 
 - The single-mode prompt wording, which needs team review before any run.
 - Restricting the item-level verdict to the 6 scored categories.
-- How H7 pools runs: `report` scores one run at a time, so pooling the Sprint 1
-  and new per-category runs, and evaluating H7 mechanically, still needs a
-  small command or a documented manual step.
+- Which Sprint 1 Sonnet run goes into the H7 pool: `2026-11-17-sonnet-4-6-5fedccc`
+  is the rerun the Sprint 1 write-up uses.
 - Who labeller 2 is. The 8 new items' `label.json` files are still drafts,
   and labeller 1 must replace them before labeller 2 starts.
 

@@ -112,9 +112,9 @@ Credit in Java source code?_
 ## Requirements
 
 - [VS Code](https://code.visualstudio.com/) `^1.138.0`
-- [Node.js](https://nodejs.org/) 18+
+- [Node.js](https://nodejs.org/) 18+ (includes npm) and Git
 - [Anthropic API key](https://console.anthropic.com/) (the extension calls the
-  Claude API at analysis time)
+  Claude API at analysis time). Only the offline checks below work without one.
 
 ## Installation
 
@@ -123,14 +123,15 @@ Credit in Java source code?_
 git clone https://github.com/cielbellerose/TechnicalCredit.git
 cd TechnicalCredit
 
-# 2. Install dependencies
+# 2. Install dependencies (npm ci installs the exact versions in package-lock.json)
 npm install
 
 # 3. Build the extension
 npm run compile
 ```
 
-To install it like an end user would, package and install a `.vsix`:
+To install it like an end user would, package and install a `.vsix` (no API key
+or `.env` is bundled into it):
 
 ```bash
 npm run vsix
@@ -146,7 +147,8 @@ Anthropic key. It is stored in VS Code SecretStorage, not in settings or files.
 If no key is stored, the extension falls back to the `ANTHROPIC_API_KEY`
 environment variable of the VS Code process. For development and the Jest suite, you
 can put `ANTHROPIC_API_KEY=sk-ant-...` in a `.env` file in the repository root. `.env`
-is git-ignored and excluded from the `.vsix`.
+is git-ignored and excluded from the `.vsix`. **Never commit `.env`**, and never paste
+the key into issues, logs or committed run output.
 
 ### Settings
 
@@ -161,20 +163,25 @@ latency to the **TechnicalCredit** output channel.
 
 ### Available scripts
 
-| Script               | Description                                                  |
-| -------------------- | ------------------------------------------------------------ |
-| `npm run compile`    | Type-check, lint, and bundle with esbuild                    |
-| `npm run watch`      | Watch mode — runs `tsc` and esbuild in parallel              |
-| `npm run package`    | Production build (minified, no sourcemaps)                   |
-| `npm run vsix`       | Package the extension as an installable `.vsix`              |
-| `npm test`           | Run the Jest test suite                                      |
-| `npm run lint:check` | Lint with zero-warning enforcement                           |
-| `npm run lint:fix`   | Auto-fix lint issues                                         |
-| `npm run tsc:check`  | Type-check only                                              |
-| `npm run format`     | Format the codebase with Prettier                            |
-| `npm run opro`       | Run the OPRO script to optimize heuristic detection criteria |
+| Script                 | Description                                                   |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run compile`      | Type-check, lint, and bundle with esbuild                     |
+| `npm run watch`        | Watch mode — runs `tsc` and esbuild in parallel               |
+| `npm run package`      | Production build (minified, no sourcemaps)                    |
+| `npm run vsix`         | Package the extension as an installable `.vsix`               |
+| `npm test`             | Run the whole Jest suite, **including billed live API tests** |
+| `npm run pilot`        | Pilot study runner (see [Pilot study](#pilot-study))          |
+| `npm run format:check` | Check formatting without writing                              |
+| `npm run lint:check`   | Lint with zero-warning enforcement                            |
+| `npm run lint:fix`     | Auto-fix lint issues                                          |
+| `npm run tsc:check`    | Type-check only                                               |
+| `npm run format`       | Format the codebase with Prettier                             |
+| `npm run opro`         | Run the OPRO script to optimize heuristic detection criteria  |
 
 ## Running the Extension
+
+Either install the `.vsix` (see [Installation](#installation)) and open any Java
+project, or run it from source:
 
 1. Open the project in VS Code.
 2. Press **F5** (or run the **Run Extension** launch configuration). This builds the
@@ -190,7 +197,29 @@ latency to the **TechnicalCredit** output channel.
 
 The watch task recompiles automatically as you edit the extension's source.
 
+To switch between one call per class and one call per category, set
+`technicalcredit.analysisMode` to `single` (default) or `per-category` in the
+Settings UI or `settings.json`.
+
 ## Testing
+
+### Offline checks (free, run them on every change)
+
+```bash
+npm run tsc:check      # type-check
+npm run lint:check     # ESLint, zero warnings
+npm run format:check   # Prettier, including markdown and JSON
+npx jest src/study     # pilot study unit tests: no API calls
+```
+
+CI runs the first three on every pull request (`.github/workflows/tsc-check.yml`,
+`lint-check.yml` and `format-check.yml`), and all three must pass before review.
+
+> **`npm test` is billed.** It includes the live heuristic tests, which call the real
+> Claude API on every run and take minutes. Run it deliberately, for example once
+> before a demo, not as a routine check.
+
+### Test suite
 
 Tests are written with [Jest](https://jestjs.io/) (via `ts-jest`) and live alongside
 the source under `src/test/`. Test files match `src/**/*.test.ts`.
@@ -217,6 +246,38 @@ The suite has two layers:
 
 Remaining heuristics do not yet have dedicated live fixture coverage.
 
+## Pilot study
+
+`npm run pilot` measures the detector on labelled twin items through the same
+production path as the extension. [study/README.md](study/README.md) is the
+pre-registration and has the full method and options. The common commands:
+
+```bash
+npm run pilot -- run --mode single                # billed: one call per analysis
+npm run pilot -- run --mode per-category --items a,b   # billed: eight calls per analysis
+npm run pilot -- report study/runs/<run>          # re-score a run offline
+npm run pilot -- report study/runs/<run> --labels r2   # score against label-r2.json
+npm run pilot -- report <run> <run> --out study/runs/<pooled>   # pool runs on disjoint items
+npm run pilot -- h7 <single-mode-dir> <per-category-dir>        # evaluate H7
+npm run pilot -- agreement r2                     # Cohen's κ, label.json vs label-r2.json
+npm run pilot -- blind-export <dir>               # anonymised items for a blind labeller
+npm run pilot -- blind-import <dir> r2            # map their labels back to study/items
+```
+
+Only `run` calls the API. `--mode` defaults to `single`, like the extension.
+Pooling refuses runs that mix modes, models, temperatures or repeat counts, or
+that share an item.
+
+### Data
+
+| Path                                                   | Contents                                                                                        |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `study/items/<id>/`                                    | One twin item: its Java file, `label.json` (gold label) and any `label-<rater>.json`            |
+| `study/runs/<run>/`                                    | One run: `config.json`, raw `calls.jsonl` and `analyses.jsonl`, `results.json` and `results.md` |
+| [study/labelling-guide.md](study/labelling-guide.md)   | Category definitions and the payoff test labellers apply                                        |
+| [study/README.md](study/README.md)                     | Pre-registration: scope, metrics, hypotheses H1 to H7 and threats to validity                   |
+| [study/sprint-1-results.md](study/sprint-1-results.md) | Sprint 1 results and interpretation                                                             |
+
 ## Project Structure
 
 ```
@@ -242,7 +303,9 @@ src/
 │   └── heuristics/           # 8 category-specific prompts
 ├── utils/
 │   └── claude.ts             # Claude API client (config, errors, timeout, JSON prefill)
+├── study/                    # Pilot runner, metrics, agreement, pooling, blind labelling
 └── test/                     # Jest tests + Java fixtures
+study/                        # Pilot items, runs, labelling guide, pre-registration
 ```
 
 ## Next Steps
