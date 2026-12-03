@@ -1,0 +1,40 @@
+{
+  "runId": "2026-11-17-sonnet-4-6-5fedccc + 2026-12-02-sonnet-4-6-per-category-new-items",
+  "startedAt": "2026-11-17T16:12:40.366Z",
+  "repeats": 5,
+  "concurrency": 2,
+  "model": "claude-sonnet-4-6",
+  "temperature": 0,
+  "mode": "per-category",
+  "heuristics": [
+    "abstraction",
+    "modularity",
+    "api-stability",
+    "automation",
+    "configurability",
+    "observability",
+    "reusability",
+    "compliance-readiness"
+  ],
+  "itemIds": [
+    "adapter-credit",
+    "adapter-no-credit",
+    "observer-credit",
+    "observer-no-credit",
+    "strategy-credit",
+    "strategy-no-credit",
+    "config-builder-credit",
+    "config-builder-no-credit",
+    "immutable-api-credit",
+    "immutable-api-no-credit",
+    "retry-callback-credit",
+    "retry-callback-no-credit",
+    "stats-hook-credit",
+    "stats-hook-no-credit"
+  ],
+  "gitCommit": "5fedccc, 2fac3d9",
+  "pooledFrom": [
+    "2026-11-17-sonnet-4-6-5fedccc",
+    "2026-12-02-sonnet-4-6-per-category-new-items"
+  ]
+}

@@ -1,0 +1,1363 @@
+{
+  "mode": "single",
+  "scoredCategories": [
+    "abstraction",
+    "modularity",
+    "api-stability",
+    "configurability",
+    "observability",
+    "reusability"
+  ],
+  "pairs": [
+    {
+      "itemId": "adapter-credit",
+      "category": "abstraction",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-credit",
+      "category": "modularity",
+      "label": "unsure",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "configurability",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "api-stability",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "abstraction",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "modularity",
+      "label": "yes",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-no-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "observer-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "reusability",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "abstraction",
+      "label": "unsure",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "modularity",
+      "label": "unsure",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "observability",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "category": "abstraction",
+      "label": "unsure",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "abstraction",
+      "label": "yes",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "modularity",
+      "label": "unsure",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "configurability",
+      "label": "yes",
+      "fired": 5,
+      "notFired": 0,
+      "errors": 0,
+      "majority": true,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "category": "abstraction",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "category": "modularity",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "category": "api-stability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "category": "configurability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "category": "observability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "category": "reusability",
+      "label": "no",
+      "fired": 0,
+      "notFired": 5,
+      "errors": 0,
+      "majority": false,
+      "flipped": false
+    }
+  ],
+  "items": [
+    {
+      "itemId": "adapter-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "adapter-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "majority": false,
+      "flipped": false,
+      "meanFiredCategories": 0
+    },
+    {
+      "itemId": "config-builder-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "config-builder-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "majority": false,
+      "flipped": false,
+      "meanFiredCategories": 0
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "immutable-api-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "majority": false,
+      "flipped": false,
+      "meanFiredCategories": 0
+    },
+    {
+      "itemId": "observer-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "observer-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "majority": false,
+      "flipped": false,
+      "meanFiredCategories": 0
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "retry-callback-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "stats-hook-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "majority": false,
+      "flipped": false,
+      "meanFiredCategories": 0
+    },
+    {
+      "itemId": "strategy-credit",
+      "variant": "credit",
+      "tc": true,
+      "perRepeat": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "majority": true,
+      "flipped": false,
+      "meanFiredCategories": 1
+    },
+    {
+      "itemId": "strategy-no-credit",
+      "variant": "no-credit",
+      "tc": false,
+      "perRepeat": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "majority": false,
+      "flipped": false,
+      "meanFiredCategories": 0
+    }
+  ],
+  "pooled": {
+    "tp": 7,
+    "fp": 1,
+    "fn": 2,
+    "tn": 69,
+    "n": 79,
+    "precision": 0.875,
+    "recall": 0.7777777777777778,
+    "f1": 0.823529411764706,
+    "accuracy": 0.9620253164556962
+  },
+  "perCategory": [
+    {
+      "category": "abstraction",
+      "scores": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 1,
+        "tn": 8,
+        "n": 12,
+        "precision": 0.6666666666666666,
+        "recall": 0.6666666666666666,
+        "f1": 0.6666666666666666,
+        "accuracy": 0.8333333333333334
+      }
+    },
+    {
+      "category": "modularity",
+      "scores": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "tn": 10,
+        "n": 11,
+        "precision": null,
+        "recall": 0,
+        "f1": null,
+        "accuracy": 0.9090909090909091
+      }
+    },
+    {
+      "category": "api-stability",
+      "scores": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 13,
+        "n": 14,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "accuracy": 1
+      }
+    },
+    {
+      "category": "configurability",
+      "scores": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 12,
+        "n": 14,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "accuracy": 1
+      }
+    },
+    {
+      "category": "observability",
+      "scores": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 13,
+        "n": 14,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "accuracy": 1
+      }
+    },
+    {
+      "category": "reusability",
+      "scores": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 13,
+        "n": 14,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "accuracy": 1
+      }
+    }
+  ],
+  "baselines": {
+    "pairAlwaysYes": {
+      "tp": 9,
+      "fp": 70,
+      "fn": 0,
+      "tn": 0,
+      "n": 79,
+      "precision": 0.11392405063291139,
+      "recall": 1,
+      "f1": 0.20454545454545456,
+      "accuracy": 0.11392405063291139
+    },
+    "pairAlwaysNo": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 9,
+      "tn": 70,
+      "n": 79,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "accuracy": 0.8860759493670886
+    },
+    "itemDetector": {
+      "tp": 7,
+      "fp": 1,
+      "fn": 0,
+      "tn": 6,
+      "n": 14,
+      "precision": 0.875,
+      "recall": 1,
+      "f1": 0.9333333333333333,
+      "accuracy": 0.9285714285714286
+    },
+    "itemAlwaysYes": {
+      "tp": 7,
+      "fp": 7,
+      "fn": 0,
+      "tn": 0,
+      "n": 14,
+      "precision": 0.5,
+      "recall": 1,
+      "f1": 0.6666666666666666,
+      "accuracy": 0.5
+    },
+    "itemAlwaysNo": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 7,
+      "tn": 7,
+      "n": 14,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "accuracy": 0.5
+    },
+    "itemPatternOracle": {
+      "tp": 3,
+      "fp": 2,
+      "fn": 4,
+      "tn": 5,
+      "n": 14,
+      "precision": 0.6,
+      "recall": 0.42857142857142855,
+      "f1": 0.5,
+      "accuracy": 0.5714285714285714
+    }
+  },
+  "pairFlipRate": 0,
+  "itemFlipRate": 0,
+  "primaryHits": [
+    {
+      "itemId": "adapter-credit",
+      "category": "abstraction",
+      "hit": true
+    },
+    {
+      "itemId": "config-builder-credit",
+      "category": "configurability",
+      "hit": true
+    },
+    {
+      "itemId": "immutable-api-credit",
+      "category": "api-stability",
+      "hit": true
+    },
+    {
+      "itemId": "observer-credit",
+      "category": "modularity",
+      "hit": false
+    },
+    {
+      "itemId": "retry-callback-credit",
+      "category": "reusability",
+      "hit": true
+    },
+    {
+      "itemId": "stats-hook-credit",
+      "category": "observability",
+      "hit": true
+    },
+    {
+      "itemId": "strategy-credit",
+      "category": "configurability",
+      "hit": true
+    }
+  ],
+  "twinDiscrimination": [
+    {
+      "pair": "adapter",
+      "discriminated": true
+    },
+    {
+      "pair": "config-builder",
+      "discriminated": true
+    },
+    {
+      "pair": "immutable-api",
+      "discriminated": true
+    },
+    {
+      "pair": "observer",
+      "discriminated": false
+    },
+    {
+      "pair": "retry-callback",
+      "discriminated": true
+    },
+    {
+      "pair": "stats-hook",
+      "discriminated": true
+    },
+    {
+      "pair": "strategy",
+      "discriminated": true
+    }
+  ],
+  "meanFiredCategories": {
+    "credit": 1,
+    "noCredit": 0.14285714285714285
+  },
+  "categoryDrift": null,
+  "calls": {
+    "total": 70,
+    "errors": 0
+  },
+  "latencyMs": {
+    "p50": 7881,
+    "p95": 11057,
+    "max": 11232
+  },
+  "tokens": {
+    "input": 201895,
+    "output": 23500,
+    "callsWithUsage": 70
+  },
+  "costUsd": {
+    "total": 0.9581850000000002,
+    "perAnalysis": 0.013688357142857146
+  },
+  "models": [
+    "claude-sonnet-4-6"
+  ],
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "Flip rate is below 5% of (item, category) pairs",
+      "observed": "0.0%",
+      "pass": true
+    },
+    {
+      "id": "H2",
+      "statement": "The primary category fires (majority) on at least 2/3 of credit twins",
+      "observed": "6/7",
+      "pass": true
+    },
+    {
+      "id": "H3",
+      "statement": "In at least 2/3 of pairs the credit twin's primary category fires and the no-credit twin's does not",
+      "observed": "6/7",
+      "pass": true
+    },
+    {
+      "id": "H4",
+      "statement": "Pooled pair-level F1 beats always-yes and accuracy beats always-no",
+      "observed": "F1 82.4% vs 20.5%; accuracy 96.2% vs 88.6%",
+      "pass": true
+    },
+    {
+      "id": "H5",
+      "statement": "Item-level TC accuracy beats the pattern-presence oracle (credit is not just pattern detection)",
+      "observed": "92.9% vs 57.1%",
+      "pass": true
+    },
+    {
+      "id": "H6",
+      "statement": "p95 latency per analysis is below 10 s",
+      "observed": "11.1 s",
+      "pass": false
+    }
+  ]
+}
