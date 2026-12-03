@@ -1,458 +1,389 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { callClaude } from '@/utils/claude';
+import { setExtensionPath } from '@/context/javaParser';
 import {
   HEURISTIC_CATEGORIES,
   HeuristicCategory,
-  createHeuristicPrompt,
   getHeuristicCriteria,
 } from '@/prompts/heuristics/index';
 import { SYSTEM_PROMPT } from '@/prompts/systemPrompt';
+import { loadDataset, StudyItem } from '@/study/labels';
+import {
+  checkDatasetSize,
+  compareFitness,
+  Fitness,
+  fitnessOf,
+  heuristicPromptWith,
+  HOLDOUT_FRACTION,
+  MAX_FLIP_RATE,
+  scorableCategories,
+  selectBest,
+  SPLIT_SEED,
+  splitByPair,
+} from '@/study/opro';
+import { buildItemPrompt, parseVerdict } from '@/study/runner';
+import type { CallRecord } from '@/study/types';
+import { settleWithUsage } from '@/study/usage';
+import { callClaude } from '@/utils/claude';
 
-// Runs per test case — used for both consistency and majority-vote accuracy
+// Odd, so a candidate's majority vote can only tie when calls error
 const CONSISTENCY_SAMPLES = 3;
-// ACCURACY_WEIGHT < 1 keeps variance as the dominant signal
-const ACCURACY_WEIGHT = 0.7;
 const ITERATIONS = 5;
+const CONCURRENCY = 4;
 
-// Appended when evaluating heuristic criteria (simple binary output)
-const BINARY_OUTPUT_FORMAT =
-  '\n\nRespond with ONLY a JSON object: {"detected": true} or {"detected": false}. No explanation, no other text.';
+const ROOT = path.resolve(__dirname, '..');
 
-// Wraps raw criteria with a category header for per-heuristic evaluation
-function wrapCriteria(heuristic: HeuristicCategory, criteria: string): string {
-  const label = heuristic.toUpperCase().replace(/-/g, ' ');
-  return `You are detecting ${label} Technical Credit.\n\n${criteria}`;
-}
+const USAGE = `Usage: npm run opro -- [--allow-small-dataset]
 
-// --- Test cases ---
-
-interface TestCase {
-  name: string;
-  code: string;
-  heuristic: HeuristicCategory;
-  is_tc_candidate: boolean;
-  rationale: string;
-}
-
-function extractType(source: string, name: string): string {
-  const header = new RegExp(`\\b(?:class|interface|enum|record)\\s+${name}\\b`);
-  const match = header.exec(source);
-  if (!match) {
-    return '';
-  }
-  const braceStart = source.indexOf('{', match.index);
-  if (braceStart === -1) {
-    return '';
-  }
-  let depth = 0;
-  for (let i = braceStart; i < source.length; i++) {
-    if (source[i] === '{') {
-      depth++;
-    } else if (source[i] === '}' && --depth === 0) {
-      return source.slice(match.index, i + 1);
-    }
-  }
-  return '';
-}
-
-function loadTestCases(): TestCase[] {
-  const mockPath = path.join(__dirname, '../src/test/mockCode/MockTest.java');
-  const mock = fs.readFileSync(mockPath, 'utf8');
-
-  return [
-    // abstraction
-    {
-      name: 'EventListener',
-      code: extractType(mock, 'EventListener'),
-      heuristic: 'abstraction',
-      is_tc_candidate: true,
-      rationale: 'Single-method interface, no fields.',
-    },
-    {
-      name: 'Validator',
-      code: extractType(mock, 'Validator'),
-      heuristic: 'abstraction',
-      is_tc_candidate: true,
-      rationale: 'Interface with one method and no fields.',
-    },
-    {
-      name: 'Greetable',
-      code: extractType(mock, 'Greetable'),
-      heuristic: 'abstraction',
-      is_tc_candidate: true,
-      rationale: 'Interface with one void method and no fields.',
-    },
-    {
-      name: 'Calculator',
-      code: extractType(mock, 'Calculator'),
-      heuristic: 'abstraction',
-      is_tc_candidate: false,
-      rationale: 'Concrete class — not an interface.',
-    },
-    {
-      name: 'Constants',
-      code: extractType(mock, 'Constants'),
-      heuristic: 'abstraction',
-      is_tc_candidate: false,
-      rationale: 'Interface with fields.',
-    },
-    // observability
-    {
-      name: 'OrderMetrics',
-      code: extractType(mock, 'OrderMetrics'),
-      heuristic: 'observability',
-      is_tc_candidate: true,
-      rationale: 'Micrometer MeterRegistry + counter.',
-    },
-    {
-      name: 'PaymentProcessor',
-      code: extractType(mock, 'PaymentProcessor'),
-      heuristic: 'observability',
-      is_tc_candidate: true,
-      rationale: '@Timed annotation.',
-    },
-    {
-      name: 'AuditLogger',
-      code: extractType(mock, 'AuditLogger'),
-      heuristic: 'observability',
-      is_tc_candidate: true,
-      rationale: 'MDC + structured logging.',
-    },
-    {
-      name: 'NaivePrinter',
-      code: extractType(mock, 'NaivePrinter'),
-      heuristic: 'observability',
-      is_tc_candidate: false,
-      rationale: 'println string concat.',
-    },
-    {
-      name: 'UnstructuredLogger',
-      code: extractType(mock, 'UnstructuredLogger'),
-      heuristic: 'observability',
-      is_tc_candidate: false,
-      rationale: 'SLF4J but string concat — not structured.',
-    },
-    {
-      name: 'ReflectiveLoader',
-      code: extractType(mock, 'ReflectiveLoader'),
-      heuristic: 'observability',
-      is_tc_candidate: false,
-      rationale: 'Micrometer only in a string literal.',
-    },
-  ];
-}
+Scores candidate prompts on pooled pair-level F1 over a held-out split of
+study/items, with flip rate <= ${MAX_FLIP_RATE * 100}% as a hard constraint.
+Refuses to run below the minimum dataset size unless --allow-small-dataset.`;
 
 // --- Evaluation ---
 
-interface CaseResult {
-  name: string;
-  heuristic: HeuristicCategory;
-  expected: boolean;
-  runs: (boolean | null)[];
-  majority: boolean;
-  consistent: boolean;
-  correct: boolean;
+interface Split {
+  tuning: StudyItem[];
+  holdout: StudyItem[];
+  /** User prompts built exactly as the extension builds them, by item id. */
+  prompts: Map<string, string>;
 }
 
-function summarise(caseResults: CaseResult[]): {
-  variance: number;
-  accuracy: number;
-} {
-  const variance =
-    1 - caseResults.filter((r) => r.consistent).length / caseResults.length;
-  const accuracy =
-    caseResults.filter((r) => r.correct).length / caseResults.length;
-  return { variance, accuracy };
-}
+type SystemPromptFor = (heuristic: HeuristicCategory) => string;
 
-async function runCases(
-  systemPromptFn: (tc: TestCase) => string,
-  detectionKey: string,
-  testCases: TestCase[],
-): Promise<CaseResult[]> {
-  const caseResults: CaseResult[] = [];
-
-  for (const tc of testCases) {
-    const systemPrompt = systemPromptFn(tc);
-    const runs: (boolean | null)[] = [];
-
-    for (let i = 0; i < CONSISTENCY_SAMPLES; i++) {
-      try {
-        const result = await callClaude<Record<string, boolean>>(
-          systemPrompt,
-          tc.code,
-        );
-        runs.push(result[detectionKey] ?? null);
-      } catch {
-        console.warn(
-          `  Failed to parse response for ${tc.name}, skipping run.`,
-        );
-        runs.push(null);
+async function runCalls(
+  items: StudyItem[],
+  prompts: Map<string, string>,
+  categories: readonly HeuristicCategory[],
+  systemPromptFor: SystemPromptFor,
+): Promise<CallRecord[]> {
+  const jobs = items.flatMap((item) =>
+    categories.flatMap((heuristic) =>
+      Array.from({ length: CONSISTENCY_SAMPLES }, (_, i) => ({
+        item,
+        heuristic,
+        repeat: i + 1,
+      })),
+    ),
+  );
+  const calls: CallRecord[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const { item, heuristic, repeat } = jobs[next++];
+      const userPrompt = prompts.get(item.label.id);
+      if (userPrompt === undefined) {
+        throw new Error(`no prompt built for ${item.label.id}`);
       }
+      const started = Date.now();
+      const { value, error, usage } = await settleWithUsage(() =>
+        callClaude<unknown>(systemPromptFor(heuristic), userPrompt),
+      );
+      calls.push({
+        itemId: item.label.id,
+        repeat,
+        heuristic,
+        ...(error === null
+          ? parseVerdict(value)
+          : { fired: null, reportedCategory: null, error }),
+        latencyMs: Date.now() - started,
+        model: usage.model,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+      });
     }
-
-    const valid = runs.filter((r) => r !== null) as boolean[];
-    const trueCount = valid.filter(Boolean).length;
-    const majority = trueCount > valid.length / 2;
-    const consistent = valid.every((r) => r === majority);
-    const correct = majority === tc.is_tc_candidate;
-
-    console.log(
-      `  [${tc.heuristic}] ${tc.name}: runs=[${valid.join(',')}] majority=${majority} expected=${tc.is_tc_candidate} → ${consistent ? 'consistent' : 'INCONSISTENT'} ${correct ? '✓' : '✗'}`,
-    );
-
-    caseResults.push({
-      name: tc.name,
-      heuristic: tc.heuristic,
-      expected: tc.is_tc_candidate,
-      runs,
-      majority,
-      consistent,
-      correct,
-    });
-  }
-
-  return caseResults;
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  return calls;
 }
 
-function computeFitness(variance: number, accuracy: number): number {
-  return variance + ACCURACY_WEIGHT * (1 - accuracy);
+interface Evaluation {
+  /** Guides the proposer: its misses are shown item by item. */
+  tuning: Fitness;
+  /** Selects the winner: the proposer only ever sees its aggregate scores. */
+  holdout: Fitness;
+}
+
+async function evaluate(
+  split: Split,
+  categories: readonly HeuristicCategory[],
+  systemPromptFor: SystemPromptFor,
+): Promise<Evaluation> {
+  const fitnessFor = async (items: StudyItem[]) =>
+    fitnessOf(
+      items.map((i) => i.label),
+      await runCalls(items, split.prompts, categories, systemPromptFor),
+      categories,
+    );
+  return {
+    tuning: await fitnessFor(split.tuning),
+    holdout: await fitnessFor(split.holdout),
+  };
+}
+
+function pct(value: number | null): string {
+  return value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`;
+}
+
+function summary(f: Fitness): string {
+  return (
+    `F1=${pct(f.f1)} flip=${pct(f.flipRate)} undecided=${f.undecided} ` +
+    (f.feasible ? 'feasible' : 'INFEASIBLE')
+  );
+}
+
+function describeMisses(f: Fitness): string {
+  if (f.misses.length === 0) {
+    return '(none)';
+  }
+  return f.misses
+    .map(
+      (p) =>
+        `- ${p.itemId} / ${p.category}: labelled ${p.label}, answered ` +
+        (p.majority === null ? 'undecided' : p.majority ? 'yes' : 'no'),
+    )
+    .join('\n');
 }
 
 // --- Shared history / result types ---
 
-interface HistoryEntry {
+interface HistoryEntry extends Evaluation {
   prompt: string;
-  variance: number;
-  accuracy: number;
-  fitness: number;
 }
 
 interface OproResult {
   bestPrompt: string;
-  variance: number;
-  accuracy: number;
-  fitness: number;
+  /** False when no candidate strictly beat the production prompt. */
+  improved: boolean;
+  tuning: Fitness;
+  holdout: Fitness;
   history: HistoryEntry[];
 }
 
-// --- Per-heuristic OPRO ---
-// Optimizes the raw detection criteria for a single heuristic.
-// The system prompt is fixed; only the criteria text is optimized.
+const OBJECTIVE = `Objective: maximise pooled pair-level F1 on held-out study items you never see.
+Constraint: across ${CONSISTENCY_SAMPLES} runs per (item, category) pair, the flip rate must stay at or below ${MAX_FLIP_RATE * 100}%; candidates above it are rejected regardless of F1.
+Pairs with no majority answer (for example unparseable output) count as wrong.`;
 
-async function evaluateHeuristicCriteria(
-  criteria: string,
-  heuristic: HeuristicCategory,
-  testCases: TestCase[],
-): Promise<{ variance: number; accuracy: number; caseResults: CaseResult[] }> {
-  const relevant = testCases.filter((tc) => tc.heuristic === heuristic);
-  const systemPromptFn = (_tc: TestCase) =>
-    wrapCriteria(heuristic, criteria) + BINARY_OUTPUT_FORMAT;
-  const caseResults = await runCases(systemPromptFn, 'detected', relevant);
-  return { ...summarise(caseResults), caseResults };
-}
-
-async function proposeNewCriteria(
-  heuristic: HeuristicCategory,
-  history: HistoryEntry[],
-): Promise<string> {
-  const sorted = [...history].sort((a, b) => a.fitness - b.fitness);
-  const best = sorted[0];
-  const label = heuristic.toUpperCase().replace(/-/g, ' ');
-
-  const historyText = sorted
+function historyText(history: HistoryEntry[], noun: string): string {
+  return [...history]
+    .sort((a, b) => compareFitness(a.holdout, b.holdout))
     .map(
       (h, i) =>
-        `Criteria ${i + 1} [fitness=${h.fitness.toFixed(3)}, variance=${h.variance.toFixed(2)}, accuracy=${(h.accuracy * 100).toFixed(0)}%]:\n${h.prompt}`,
+        `${noun} ${i + 1} [held-out ${summary(h.holdout)}; tuning F1=${pct(h.tuning.f1)}]:\n${h.prompt}`,
     )
     .join('\n\n---\n\n');
-
-  const result = await callClaude<{ prompt: string }>(
-    `You are optimizing detection criteria for ${label} Technical Credit in Java code. Return a JSON object with a single key "prompt" containing the new criteria text.`,
-    `The criteria is appended after "You are detecting ${label} Technical Credit." and before output format instructions. The user message is a raw Java code snippet. The model outputs {"detected": true/false}.
-
-Fitness (lower is better) = variance + ${ACCURACY_WEIGHT} * (1 - accuracy)
-- Variance: fraction of test cases with inconsistent answers across ${CONSISTENCY_SAMPLES} runs (0 = fully consistent).
-- Accuracy: fraction of test cases where the majority answer was correct (1 = perfect).
-- Variance is the dominant signal.
-
-Best fitness so far: ${best.fitness.toFixed(3)}
-
-Previous criteria (best → worst):
-
-${historyText}
-
-Write NEW criteria that takes a meaningfully different approach. Do not include output format instructions.`,
-  );
-
-  console.log(
-    `\n  → Proposed: ${result.prompt.slice(0, 120)}${result.prompt.length > 120 ? '...' : ''}`,
-  );
-  return result.prompt;
 }
 
-async function oproHeuristic(
-  heuristic: HeuristicCategory,
-  testCases: TestCase[],
+async function optimise(
+  name: string,
+  initialPrompt: string,
+  evaluateCandidate: (prompt: string) => Promise<Evaluation>,
+  propose: (history: HistoryEntry[]) => Promise<string>,
 ): Promise<OproResult> {
   const history: HistoryEntry[] = [];
-  let currentCriteria = getHeuristicCriteria(heuristic);
+  let current = initialPrompt;
 
   for (let i = 0; i < ITERATIONS; i++) {
-    console.log(`\n=== [${heuristic}] Iteration ${i + 1}/${ITERATIONS} ===`);
-    const { variance, accuracy } = await evaluateHeuristicCriteria(
-      currentCriteria,
-      heuristic,
-      testCases,
-    );
-    const f = computeFitness(variance, accuracy);
+    console.log(`\n=== [${name}] Iteration ${i + 1}/${ITERATIONS} ===`);
+    const evaluation = await evaluateCandidate(current);
     console.log(
-      `  Variance=${variance.toFixed(3)} Accuracy=${(accuracy * 100).toFixed(0)}% Fitness=${f.toFixed(3)}`,
+      `  held-out ${summary(evaluation.holdout)}; tuning ${summary(evaluation.tuning)}`,
     );
-    history.push({ prompt: currentCriteria, variance, accuracy, fitness: f });
+    history.push({ prompt: current, ...evaluation });
     if (i < ITERATIONS - 1) {
-      currentCriteria = await proposeNewCriteria(heuristic, history);
+      current = await propose(history);
+      console.log(
+        `\n  → Proposed: ${current.slice(0, 120)}${current.length > 120 ? '...' : ''}`,
+      );
     }
   }
 
-  const best = history.reduce((a, b) => (a.fitness < b.fitness ? a : b));
+  const best = selectBest(history);
+  const improved = best !== history[0];
   console.log(
-    `\n[${heuristic}] Best (fitness=${best.fitness.toFixed(3)}):\n${best.prompt}`,
+    `\n[${name}] ${improved ? 'Best' : 'No strict improvement; keeping production prompt'} (held-out ${summary(best.holdout)}):\n${best.prompt}`,
   );
   return {
     bestPrompt: best.prompt,
-    variance: best.variance,
-    accuracy: best.accuracy,
-    fitness: best.fitness,
+    improved,
+    tuning: best.tuning,
+    holdout: best.holdout,
     history,
   };
+}
+
+// --- Per-heuristic OPRO ---
+// Optimizes the raw detection criteria for a single heuristic inside the
+// production system prompt, so candidates are judged on the real output format.
+
+async function oproHeuristic(
+  heuristic: HeuristicCategory,
+  split: Split,
+): Promise<OproResult> {
+  const label = heuristic.toUpperCase().replace(/-/g, ' ');
+  return optimise(
+    heuristic,
+    getHeuristicCriteria(heuristic),
+    (criteria) =>
+      evaluate(
+        split,
+        [heuristic],
+        () => SYSTEM_PROMPT + '\n\n' + heuristicPromptWith(heuristic, criteria),
+      ),
+    async (history) => {
+      const best = selectBest(history);
+      const result = await callClaude<{ prompt: string }>(
+        `You are optimizing detection criteria for ${label} Technical Credit in Java code. Return a JSON object with a single key "prompt" containing the new criteria text.`,
+        `The criteria follow "Detecting: ${label} Technical Credit." after the production system prompt, which defines the JSON output (including "is_tc_candidate"). The user message describes one Java class and its context.
+
+${OBJECTIVE}
+
+Tuning-set mistakes of the best criteria so far:
+${describeMisses(best.tuning)}
+
+Previous criteria (best → worst):
+
+${historyText(history, 'Criteria')}
+
+Write NEW criteria that takes a meaningfully different approach. Do not include output format instructions.`,
+      );
+      return result.prompt;
+    },
+  );
 }
 
 // --- System prompt OPRO ---
 // Optimizes the shared system prompt while keeping all heuristic criteria fixed.
-// Uses the full TCResult schema; evaluates across all heuristics with test cases.
 
-async function evaluateSystemPrompt(
-  systemPrompt: string,
-  testCases: TestCase[],
-): Promise<{ variance: number; accuracy: number; caseResults: CaseResult[] }> {
-  // Each test case uses the current system prompt + its heuristic's full criteria (with category header)
-  const systemPromptFn = (tc: TestCase) =>
-    systemPrompt + '\n\n' + createHeuristicPrompt(tc.heuristic);
-  const caseResults = await runCases(
-    systemPromptFn,
-    'is_tc_candidate',
-    testCases,
-  );
-  return { ...summarise(caseResults), caseResults };
-}
+async function oproSystemPrompt(
+  categories: readonly HeuristicCategory[],
+  split: Split,
+): Promise<OproResult> {
+  return optimise(
+    'system-prompt',
+    SYSTEM_PROMPT,
+    (systemPrompt) =>
+      evaluate(
+        split,
+        categories,
+        (h) =>
+          systemPrompt +
+          '\n\n' +
+          heuristicPromptWith(h, getHeuristicCriteria(h)),
+      ),
+    async (history) => {
+      const best = selectBest(history);
+      const result = await callClaude<{ prompt: string }>(
+        `You are optimizing a shared system prompt used for detecting Technical Credit (TC) across multiple Java code heuristics. Return a JSON object with a single key "prompt" containing the new system prompt text.`,
+        `The system prompt is combined with per-heuristic detection criteria and a description of one Java class. It defines what TC is, the output schema, and any shared reasoning instructions.
 
-async function proposeNewSystemPrompt(
-  history: HistoryEntry[],
-): Promise<string> {
-  const sorted = [...history].sort((a, b) => a.fitness - b.fitness);
-  const best = sorted[0];
+${OBJECTIVE}
 
-  const historyText = sorted
-    .map(
-      (h, i) =>
-        `System prompt ${i + 1} [fitness=${h.fitness.toFixed(3)}, variance=${h.variance.toFixed(2)}, accuracy=${(h.accuracy * 100).toFixed(0)}%]:\n${h.prompt}`,
-    )
-    .join('\n\n---\n\n');
-
-  const result = await callClaude<{ prompt: string }>(
-    `You are optimizing a shared system prompt used for detecting Technical Credit (TC) across multiple Java code heuristics. Return a JSON object with a single key "prompt" containing the new system prompt text.`,
-    `The system prompt is combined with per-heuristic detection criteria and a Java code snippet. The model outputs a JSON object with "is_tc_candidate": true/false (plus annotation fields). The system prompt defines what TC is, the output schema, and any shared reasoning instructions.
-
-Fitness (lower is better) = variance + ${ACCURACY_WEIGHT} * (1 - accuracy)
-- Variance: fraction of test cases with inconsistent answers across ${CONSISTENCY_SAMPLES} runs (0 = fully consistent).
-- Accuracy: fraction of test cases where the majority is_tc_candidate matched ground truth (1 = perfect).
-- Variance is the dominant signal.
-
-Best fitness so far: ${best.fitness.toFixed(3)}
+Tuning-set mistakes of the best system prompt so far:
+${describeMisses(best.tuning)}
 
 Previous system prompts (best → worst):
 
-${historyText}
+${historyText(history, 'System prompt')}
 
-Write a NEW system prompt that takes a meaningfully different approach. The output must always include "is_tc_candidate": true/false in the JSON. Do not include per-heuristic criteria — those are appended separately.`,
+Write a NEW system prompt that takes a meaningfully different approach. Keep the production JSON schema: every answer must include "is_tc_candidate" and "category". Do not include per-heuristic criteria — those are appended separately.`,
+      );
+      return result.prompt;
+    },
   );
-
-  console.log(
-    `\n  → Proposed: ${result.prompt.slice(0, 120)}${result.prompt.length > 120 ? '...' : ''}`,
-  );
-  return result.prompt;
-}
-
-async function oproSystemPrompt(testCases: TestCase[]): Promise<OproResult> {
-  const history: HistoryEntry[] = [];
-  let currentPrompt = SYSTEM_PROMPT;
-
-  for (let i = 0; i < ITERATIONS; i++) {
-    console.log(`\n=== [system-prompt] Iteration ${i + 1}/${ITERATIONS} ===`);
-    const { variance, accuracy } = await evaluateSystemPrompt(
-      currentPrompt,
-      testCases,
-    );
-    const f = computeFitness(variance, accuracy);
-    console.log(
-      `  Variance=${variance.toFixed(3)} Accuracy=${(accuracy * 100).toFixed(0)}% Fitness=${f.toFixed(3)}`,
-    );
-    history.push({ prompt: currentPrompt, variance, accuracy, fitness: f });
-    if (i < ITERATIONS - 1) {
-      currentPrompt = await proposeNewSystemPrompt(history);
-    }
-  }
-
-  const best = history.reduce((a, b) => (a.fitness < b.fitness ? a : b));
-  console.log(
-    `\n[system-prompt] Best (fitness=${best.fitness.toFixed(3)}):\n${best.prompt}`,
-  );
-  return {
-    bestPrompt: best.prompt,
-    variance: best.variance,
-    accuracy: best.accuracy,
-    fitness: best.fitness,
-    history,
-  };
 }
 
 // --- Main ---
 
-async function main() {
-  const testCases = loadTestCases();
-
-  const heuristicsWithCases = HEURISTIC_CATEGORIES.filter((h) =>
-    testCases.some((tc) => tc.heuristic === h),
+async function main(args: string[]) {
+  if (args.includes('--help')) {
+    console.log(USAGE);
+    return;
+  }
+  setExtensionPath(ROOT);
+  const items = loadDataset(path.join(ROOT, 'study', 'items'));
+  const warning = checkDatasetSize(
+    items.length,
+    args.includes('--allow-small-dataset'),
   );
-  const skipped = HEURISTIC_CATEGORIES.filter(
-    (h) => !testCases.some((tc) => tc.heuristic === h),
+  const shout = () => {
+    if (warning) {
+      const bar = '!'.repeat(72);
+      console.warn(`\n${bar}\n${warning}\n${bar}\n`);
+    }
+  };
+  shout();
+
+  const labels = splitByPair(items.map((i) => i.label));
+  const inSplit = (ids: Set<string>) =>
+    items.filter((i) => ids.has(i.label.id));
+  const prompts = new Map<string, string>();
+  for (const item of items) {
+    prompts.set(item.label.id, await buildItemPrompt(item));
+  }
+  const split: Split = {
+    tuning: inSplit(new Set(labels.tuning.map((l) => l.id))),
+    holdout: inSplit(new Set(labels.holdout.map((l) => l.id))),
+    prompts,
+  };
+  console.log(
+    `Split (seed ${SPLIT_SEED}): ${split.tuning.length} tuning, ${split.holdout.length} held-out items\n` +
+      `  held-out: ${labels.holdout.map((l) => l.id).join(', ')}`,
   );
 
+  // A category needs a positive pair on both sides to have a defined F1
+  const categories = scorableCategories(HEURISTIC_CATEGORIES, [
+    labels.tuning,
+    labels.holdout,
+  ]);
+  const skipped = HEURISTIC_CATEGORIES.filter((h) => !categories.includes(h));
+  if (categories.length === 0) {
+    throw new Error('no category has a "yes" pair in both splits');
+  }
   if (skipped.length > 0) {
-    console.log(`Skipping heuristics (no test cases): ${skipped.join(', ')}\n`);
+    console.log(
+      `Skipping heuristics (no "yes" pair in both splits): ${skipped.join(', ')}\n`,
+    );
   }
 
   const results: Record<string, OproResult> = {};
 
-  // Phase 1: optimize each heuristic's detection criteria
   console.log('\n### Phase 1: Per-heuristic criteria optimization ###');
-  for (const heuristic of heuristicsWithCases) {
-    results[heuristic] = await oproHeuristic(heuristic, testCases);
+  for (const heuristic of categories) {
+    results[heuristic] = await oproHeuristic(heuristic, split);
   }
 
-  // Phase 2: optimize the shared system prompt
   console.log('\n### Phase 2: System prompt optimization ###');
-  results['system-prompt'] = await oproSystemPrompt(testCases);
+  results['system-prompt'] = await oproSystemPrompt(categories, split);
 
   const outputPath = path.join(__dirname, 'opro-results.json');
   fs.writeFileSync(
     outputPath,
-    JSON.stringify({ timestamp: new Date().toISOString(), results }, null, 2),
+    JSON.stringify(
+      {
+        timestamp: new Date().toISOString(),
+        contaminated: warning !== null,
+        split: {
+          seed: SPLIT_SEED,
+          holdoutFraction: HOLDOUT_FRACTION,
+          tuning: labels.tuning.map((l) => l.id),
+          holdout: labels.holdout.map((l) => l.id),
+        },
+        constraints: {
+          maxFlipRate: MAX_FLIP_RATE,
+          samples: CONSISTENCY_SAMPLES,
+        },
+        results,
+      },
+      null,
+      2,
+    ),
   );
   console.log(`\nResults saved to ${outputPath}`);
+  shout();
 }
 
-main();
+main(process.argv.slice(2)).catch((e) => {
+  process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+  process.exitCode = 1;
+});
