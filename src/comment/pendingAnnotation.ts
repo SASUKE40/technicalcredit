@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { ensureAnnotationType } from './ensureAnnotationType';
+import type { PreviewNote } from './formatComment';
 import {
   applyChanges,
   countLineBreaks,
@@ -17,6 +18,14 @@ interface Pending {
   lines: LineRange;
   /** Exact inserted text; an item is only acted on while the document still holds it. */
   text: string;
+  /** Shown as an extra CodeLens, never inserted. Absent in state saved by older versions. */
+  note?: PreviewNote | null;
+}
+
+/** One annotation to preview, with an optional note shown beside it. */
+export interface PreviewItem {
+  text: string;
+  note?: PreviewNote | null;
 }
 
 type StoredPending = Omit<Pending, 'uri'> & { uri: string };
@@ -76,7 +85,7 @@ export class PendingAnnotation
    */
   async previewAll(
     uri: vscode.Uri,
-    texts: string[],
+    items: PreviewItem[],
     insertLine: number,
     groupKey: string,
   ): Promise<void> {
@@ -84,7 +93,7 @@ export class PendingAnnotation
     edit.insert(
       uri,
       new vscode.Position(insertLine, 0),
-      texts.map((t) => `${t}\n`).join(''),
+      items.map((i) => `${i.text}\n`).join(''),
     );
     if (!(await vscode.workspace.applyEdit(edit))) {
       return;
@@ -92,7 +101,7 @@ export class PendingAnnotation
 
     let start = insertLine;
     const added: Pending[] = [];
-    for (const text of texts) {
+    for (const { text, note } of items) {
       const lineCount = countLineBreaks(text) + 1;
       added.push({
         id: crypto.randomUUID(),
@@ -100,6 +109,7 @@ export class PendingAnnotation
         groupKey,
         lines: { start, end: start + lineCount - 1 },
         text,
+        note: note ?? null,
       });
       start += lineCount;
     }
@@ -153,6 +163,16 @@ export class PendingAnnotation
             command: 'technicalcredit.dismissTCComment',
             arguments: [p.id],
           }),
+          // An empty command renders the note as a label that does nothing on click.
+          ...(p.note
+            ? [
+                new vscode.CodeLens(anchor, {
+                  title: p.note.title,
+                  tooltip: p.note.tooltip,
+                  command: '',
+                }),
+              ]
+            : []),
         ];
       });
   }

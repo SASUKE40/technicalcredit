@@ -1,4 +1,8 @@
-import { escapeJavaString, formatTCComment } from '@/comment/formatComment';
+import {
+  escapeJavaString,
+  formatAlternativesNote,
+  formatTCComment,
+} from '@/comment/formatComment';
 import { stripTCAnnotations } from '@/comment/existingAnnotations';
 import type { TCResult } from '@/comment/tcResult';
 
@@ -52,5 +56,27 @@ describe('formatTCComment', () => {
     const noAdr = formatTCComment({ ...RESULT, adr: null }, '');
     expect(noAdr).not.toContain('adr');
     expect(noAdr.trimEnd().endsWith('})')).toBe(true);
+  });
+});
+
+describe('formatAlternativesNote', () => {
+  test('lists ranked alternatives without adding them to the annotation', () => {
+    const alternatives: TCResult['alternatives'] = [
+      { category: 'reusability', rationale: 'generic over item types' },
+      { category: 'modularity', rationale: 'package-private helpers' },
+    ];
+    expect(formatAlternativesNote(alternatives)).toEqual({
+      title: 'Alternatives: 1. reusability, 2. modularity',
+      tooltip:
+        '1. reusability: generic over item types\n2. modularity: package-private helpers',
+    });
+    expect(formatTCComment({ ...RESULT, alternatives }, '')).not.toContain(
+      'reusability',
+    );
+  });
+
+  test('returns null when there are no alternatives', () => {
+    expect(formatAlternativesNote(undefined)).toBeNull();
+    expect(formatAlternativesNote([])).toBeNull();
   });
 });

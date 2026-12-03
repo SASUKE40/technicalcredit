@@ -4,17 +4,28 @@ import { showAnalysisError } from '@/claudeSettings';
 import { buildContext, indentOfLine } from '@/context/buildContext';
 import { locateTypeDeclaration } from '@/context/javaParser';
 import { findAdrs } from '@/context/findAdrs';
-import { SYSTEM_PROMPT } from '@/prompts/systemPrompt';
 import { callClaude } from '@/utils/claude';
-import { formatTCComment } from '@/comment/formatComment';
-import { TCResult } from '@/comment/tcResult';
+import {
+  formatAlternativesNote,
+  formatTCComment,
+} from '@/comment/formatComment';
 import { PendingAnnotation } from '@/comment/pendingAnnotation';
 import { createUserPrompt } from '@/prompts/userPrompts';
 import { ADR_SYSTEM_PROMPT, createAdrUserPrompt } from '@/prompts/adrPrompt';
 import {
-  createHeuristicPrompt,
-  HEURISTIC_CATEGORIES,
-} from '@/prompts/heuristics';
+  categoriesToAnalyse,
+  DEFAULT_ANALYSIS_MODE,
+  detectCredit,
+  isAnalysisMode,
+  type AnalysisMode,
+} from '@/detectCredit';
+
+function configuredAnalysisMode(): AnalysisMode {
+  const value = vscode.workspace
+    .getConfiguration('technicalcredit')
+    .get<unknown>('analysisMode');
+  return isAnalysisMode(value) ? value : DEFAULT_ANALYSIS_MODE;
+}
 
 /** Analyses the active editor selection for Technical Credit patterns and previews an annotation if found. */
 export async function analyseForTC(controller: PendingAnnotation) {
@@ -54,9 +65,12 @@ export async function analyseForTC(controller: PendingAnnotation) {
     return;
   }
 
-  const annotated = new Set(context.target.existingCategories);
-  const heuristics = HEURISTIC_CATEGORIES.filter((h) => !annotated.has(h));
-  if (heuristics.length === 0) {
+  const mode = configuredAnalysisMode();
+  const categories = categoriesToAnalyse(
+    mode,
+    context.target.existingCategories,
+  );
+  if (categories.length === 0) {
     vscode.window.showInformationMessage(
       `Analyse for TC: ${name} is already annotated for every category.`,
     );
@@ -76,19 +90,12 @@ export async function analyseForTC(controller: PendingAnnotation) {
     },
     async () => {
       try {
-        // One call per heuristic not yet annotated; each result is pinned to the
-        // heuristic that produced it, whatever category the model wrote.
-        const results = await Promise.all(
-          heuristics.map(async (heuristic) => {
-            const result = await callClaude<TCResult>(
-              SYSTEM_PROMPT + '\n\n' + createHeuristicPrompt(heuristic),
-              userPrompt,
-            );
-            return { ...result, category: heuristic };
-          }),
+        const candidates = await detectCredit(
+          mode,
+          categories,
+          userPrompt,
+          (system, user) => callClaude<unknown>(system, user),
         );
-
-        const candidates = results.filter((r) => r.is_tc_candidate);
 
         if (candidates.length === 0) {
           vscode.window.showInformationMessage(
@@ -125,10 +132,13 @@ export async function analyseForTC(controller: PendingAnnotation) {
           return;
         }
         const indent = indentOfLine(source, current.startRow);
-        const comments = candidates.map((r) => formatTCComment(r, indent));
+        const previews = candidates.map((r) => ({
+          text: formatTCComment(r, indent),
+          note: formatAlternativesNote(r.alternatives),
+        }));
         await controller.previewAll(
           document.uri,
-          comments,
+          previews,
           current.startRow,
           groupKey,
         );

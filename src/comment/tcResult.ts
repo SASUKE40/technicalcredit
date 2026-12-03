@@ -15,6 +15,12 @@ export type TCCategory =
   | 'observability'
   | 'reusability';
 
+/** A runner-up category from a single-mode answer: shown to the user, never inserted. */
+export interface TCAlternative {
+  category: TCCategory;
+  rationale: string;
+}
+
 /** The structured Technical Credit analysis returned by the model. */
 export interface TCResult {
   is_tc_candidate: boolean;
@@ -23,5 +29,8 @@ export interface TCResult {
   conditions: string;
   signals: string[];
   not_tc_reason: string | null;
+  rationale?: string;
+  /** Single mode only: ranked, at most two. */
+  alternatives?: TCAlternative[];
   adr?: string | null;
 }

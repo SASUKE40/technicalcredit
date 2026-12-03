@@ -60,6 +60,19 @@
           "minimum": 0,
           "maximum": 1,
           "markdownDescription": "Sampling temperature. `0` keeps results as reproducible as possible. Set to `null` to omit it for models that reject the parameter. The `TC_TEMPERATURE` environment variable (a number, or `none`) overrides this setting."
+        },
+        "technicalcredit.analysisMode": {
+          "type": "string",
+          "enum": [
+            "single",
+            "per-category"
+          ],
+          "enumDescriptions": [
+            "One call per class that weighs abstraction, modularity, api-stability, configurability, observability and reusability, and inserts at most one annotation. Ranked alternatives are shown beside it but not inserted.",
+            "One call per category, all eight in parallel. Every category that fires becomes its own annotation."
+          ],
+          "default": "single",
+          "markdownDescription": "How a class is analysed. `single` makes one call and inserts at most one annotation; `per-category` is the original behaviour, kept for comparison."
         }
       }
     },

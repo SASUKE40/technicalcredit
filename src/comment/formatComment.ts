@@ -1,5 +1,5 @@
 import { TC_ANNOTATION_NAME } from './annotationType';
-import { TCResult } from './tcResult';
+import { TCAlternative, TCResult } from './tcResult';
 
 /** Maximum rendered width of a single line before a string is split. */
 const MAX_LINE_LENGTH = 80;
@@ -112,4 +112,25 @@ export function formatTCComment(result: TCResult, indent: string): string {
     return [...lines.slice(0, last), `${lines[last]}${separator}`].join('\n');
   });
   return `${indent}@${TC_ANNOTATION_NAME}(\n${body.join('\n')}`;
+}
+
+/** A label shown beside a preview without becoming part of the inserted text. */
+export interface PreviewNote {
+  title: string;
+  tooltip: string;
+}
+
+/** Describes ranked alternatives for the preview's CodeLens, or null when there are none. */
+export function formatAlternativesNote(
+  alternatives: readonly TCAlternative[] | undefined,
+): PreviewNote | null {
+  if (!alternatives || alternatives.length === 0) {
+    return null;
+  }
+  return {
+    title: `Alternatives: ${alternatives.map((a, i) => `${i + 1}. ${a.category}`).join(', ')}`,
+    tooltip: alternatives
+      .map((a, i) => `${i + 1}. ${a.category}: ${a.rationale}`)
+      .join('\n'),
+  };
 }
