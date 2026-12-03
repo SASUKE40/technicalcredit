@@ -8,7 +8,7 @@
   "primaryCategory": "configurability",
   "categories": {
     "abstraction": "yes",
-    "modularity": "unsure",
+    "modularity": "yes",
     "api-stability": "no",
     "automation": "no",
     "compliance-readiness": "no",
@@ -17,6 +17,6 @@
     "reusability": "no"
   },
   "designPatterns": ["strategy"],
-  "rationale": "The pricing rule is chosen at runtime from the shipping.rule property among injected RateRule implementations, so behaviour changes without code changes (configurability). Callers depend only on the RateRule contract supplied through the constructor (abstraction). Whether adding rules without editing QuoteService counts as modularity is ambiguous.",
-  "labeller": "study author (single labeller, pre-run)"
+  "rationale": "The pricing rule is chosen at runtime from the shipping.rule property among injected RateRule implementations, so behaviour changes without code changes (configurability). Callers depend only on the RateRule contract supplied through the constructor (abstraction). A new rule is a new class registered in the injected map, with no edit to QuoteService (modularity; adjudicated from unsure, as labeller 2 and labeller 3 both said yes).",
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
 }

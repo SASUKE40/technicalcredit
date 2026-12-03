@@ -18,5 +18,5 @@
   },
   "designPatterns": ["strategy"],
   "rationale": "Structurally a strategy context, but the only RateRule is constructed inline with new FlatRate(), nothing is injected or configured, and there is no second implementation: the abstraction has no payoff.",
-  "labeller": "study author (single labeller, pre-run)"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
 }

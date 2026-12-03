@@ -8,7 +8,7 @@
   "primaryCategory": "abstraction",
   "categories": {
     "abstraction": "yes",
-    "modularity": "unsure",
+    "modularity": "no",
     "api-stability": "no",
     "automation": "no",
     "compliance-readiness": "no",
@@ -17,6 +17,6 @@
     "reusability": "no"
   },
   "designPatterns": ["adapter"],
-  "rationale": "Implements the domain Notifier interface and translates its plain-text call into the vendor AcmeMailClient message and status-code API, so callers never see the vendor types (abstraction). Isolating the vendor dependency may also count as modularity.",
-  "labeller": "study author (single labeller, pre-run)"
+  "rationale": "Implements the domain Notifier interface and translates its plain-text call into the vendor AcmeMailClient message and status-code API, so callers never see the vendor types (abstraction). Isolating one vendor is abstraction, not modularity: nothing new plugs in as a separate unit (adjudicated from unsure to no, as labeller 2 and labeller 3 both said no).",
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
 }

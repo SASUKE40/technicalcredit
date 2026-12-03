@@ -1,0 +1,22 @@
+{
+  "id": "immutable-api-no-credit",
+  "pair": "immutable-api",
+  "variant": "no-credit",
+  "file": "PriceList.java",
+  "anchor": "PriceList",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Same surface, but public mutable fields, a HashMap-typed constructor, getters that hand out the internal list and an interface whose added method is abstract, so every implementer and caller is coupled to the current representation.",
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
+}

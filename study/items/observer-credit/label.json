@@ -18,5 +18,5 @@
   },
   "designPatterns": ["observer"],
   "rationale": "Independent listeners subscribe and unsubscribe at runtime, so new reactions to stock changes are added without touching StockLevels (modularity). The subject depends only on the StockListener contract (abstraction).",
-  "labeller": "study author (single labeller, pre-run)"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
 }

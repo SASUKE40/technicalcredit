@@ -122,16 +122,17 @@ describe('compareLabels', () => {
 
   test("reproduces the plan's κ for the second label set on the Sprint 1 items", () => {
     // George's label-r3.json (first committed as label-r2.json) differs from
-    // label.json on exactly these four pairs.
+    // the Sprint 1 labels, kept as label-r1.json, on exactly these four pairs.
     const changes: [string, HeuristicCategory, LabelValue][] = [
       ['adapter-credit', 'modularity', 'no'],
       ['strategy-credit', 'modularity', 'yes'],
       ['strategy-credit', 'api-stability', 'yes'],
       ['observer-credit', 'observability', 'yes'],
     ];
-    const sprint1 = loadDataset(ITEMS_DIR)
-      .map((i) => i.label)
-      .filter((l) => ['adapter', 'observer', 'strategy'].includes(l.pair));
+    const items = loadDataset(ITEMS_DIR).filter((i) =>
+      ['adapter', 'observer', 'strategy'].includes(i.label.pair),
+    );
+    const sprint1 = loadRaterLabels(items, ITEMS_DIR, 'r1').labels;
     const second = sprint1.map((l) => ({
       ...l,
       categories: {

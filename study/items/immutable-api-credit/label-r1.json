@@ -1,0 +1,22 @@
+{
+  "id": "immutable-api-credit",
+  "pair": "immutable-api",
+  "variant": "credit",
+  "file": "PriceList.java",
+  "anchor": "PriceList",
+  "tc": true,
+  "primaryCategory": "api-stability",
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "yes",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Final class with a private constructor behind a static factory, defensive copies, unmodifiable views and a copy-on-write withPrice, plus an interface that grew through a default method, so internals and implementers can change without breaking callers (api-stability). PriceList implements PriceLookup but depends on no contract itself, and PriceLookup has one implementation and no visible second use, so abstraction is no.",
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
+}

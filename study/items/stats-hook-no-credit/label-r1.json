@@ -1,0 +1,22 @@
+{
+  "id": "stats-hook-no-credit",
+  "pair": "stats-hook",
+  "variant": "no-credit",
+  "file": "PriceCache.java",
+  "anchor": "PriceCache",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "unsure",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "compliance-readiness": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Records hits and misses, but only as private counters that nothing can read and as System.out lines, so the cache cannot be monitored or wired to metrics without editing it: the instrumentation has no payoff. Abstraction is unsure for the same reason as in its credit twin: the Function loader is an injected contract, but no second implementation is visible.",
+  "labeller": "Labeller 1 (AI-assisted draft, pending George's confirmation)"
+}
