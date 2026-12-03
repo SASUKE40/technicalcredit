@@ -29,8 +29,15 @@ function requireString(raw: Record<string, unknown>, key: string): string {
  * Validates a parsed label.json and returns it typed. Every heuristic category
  * must carry an explicit verdict so that unlabelled pairs can never be scored
  * by accident.
+ *
+ * A second labeller's file skips the checks that tie `tc` and the category
+ * verdicts to the twin's variant: forcing those would hide exactly the
+ * disagreements the agreement measure exists to find.
  */
-export function parseLabel(raw: unknown): ItemLabel {
+export function parseLabel(
+  raw: unknown,
+  kind: 'reference' | 'rater' = 'reference',
+): ItemLabel {
   if (!isRecord(raw)) {
     throw new Error('label must be a JSON object');
   }
@@ -42,7 +49,8 @@ export function parseLabel(raw: unknown): ItemLabel {
   if (typeof raw.tc !== 'boolean') {
     throw new Error(`${id}: tc must be a boolean`);
   }
-  if (raw.tc !== (variant === 'credit')) {
+  const reference = kind === 'reference';
+  if (reference && raw.tc !== (variant === 'credit')) {
     throw new Error(`${id}: tc must be true exactly for credit twins`);
   }
 
@@ -72,10 +80,10 @@ export function parseLabel(raw: unknown): ItemLabel {
     }),
   ) as Record<HeuristicCategory, LabelValue>;
 
-  if (isHeuristic(primary) && categories[primary] !== 'yes') {
+  if (reference && isHeuristic(primary) && categories[primary] !== 'yes') {
     throw new Error(`${id}: primaryCategory must be labelled "yes"`);
   }
-  if (!raw.tc && Object.values(categories).includes('yes')) {
+  if (reference && !raw.tc && Object.values(categories).includes('yes')) {
     throw new Error(`${id}: a no-credit twin cannot have a "yes" category`);
   }
 
@@ -139,4 +147,56 @@ export function loadDataset(itemsDir: string): StudyItem[] {
     }
   }
   return items;
+}
+
+const RATER_NAME = /^[a-z0-9][a-z0-9-]*$/i;
+
+export function raterLabelFile(rater: string): string {
+  if (!RATER_NAME.test(rater)) {
+    throw new Error(
+      `rater "${rater}" must be letters, digits and dashes, e.g. r2`,
+    );
+  }
+  return `label-${rater}.json`;
+}
+
+export interface RaterLabels {
+  labels: ItemLabel[];
+  /** Item ids that have no label-<rater>.json. */
+  missing: string[];
+}
+
+/**
+ * Loads `<itemsDir>/<id>/label-<rater>.json` for every dataset item. The
+ * item's identity (pair, variant, file, anchor) must match its label.json, so
+ * both labellers are judging the same construct.
+ */
+export function loadRaterLabels(
+  items: StudyItem[],
+  itemsDir: string,
+  rater: string,
+): RaterLabels {
+  const file = raterLabelFile(rater);
+  const labels: ItemLabel[] = [];
+  const missing: string[] = [];
+  for (const { label: reference } of items) {
+    const filePath = path.join(itemsDir, reference.id, file);
+    if (!fs.existsSync(filePath)) {
+      missing.push(reference.id);
+      continue;
+    }
+    const label = parseLabel(
+      JSON.parse(fs.readFileSync(filePath, 'utf-8')),
+      'rater',
+    );
+    for (const key of ['id', 'pair', 'variant', 'file', 'anchor'] as const) {
+      if (label[key] !== reference[key]) {
+        throw new Error(
+          `${reference.id}/${file}: ${key} "${label[key]}" differs from label.json`,
+        );
+      }
+    }
+    labels.push(label);
+  }
+  return { labels, missing };
 }

@@ -9,7 +9,8 @@ import {
   isAnalysisMode,
   type AnalysisMode,
 } from '@/detectCredit';
-import { loadDataset } from '@/study/labels';
+import { compareLabels, renderAgreement } from '@/study/agreement';
+import { loadDataset, loadRaterLabels, raterLabelFile } from '@/study/labels';
 import { computeResults, SCORED_CATEGORIES } from '@/study/metrics';
 import { priceOf } from '@/study/pricing';
 import { renderReport } from '@/study/report';
@@ -19,7 +20,8 @@ import { installUsageCapture } from '@/study/usage';
 
 const USAGE = `Usage:
   npm run pilot -- run [--mode single|per-category] [--repeats 5] [--concurrency 2] [--items a,b] [--out study/runs/<id>]
-  npm run pilot -- report <runDir>
+  npm run pilot -- report <runDir> [--labels <rater>]
+  npm run pilot -- agreement <rater>
 
 --mode defaults to ${DEFAULT_ANALYSIS_MODE}, as in the extension. single makes one call per analysis;
 per-category makes one call per heuristic (8 per analysis).
@@ -65,14 +67,30 @@ function gitCommit(root: string): string | null {
   }
 }
 
-/** Scores a run directory and writes results.json and results.md next to its raw data. */
-export function report(root: string, runDir: string): string {
+/**
+ * Scores a run directory and writes results.json and results.md next to its
+ * raw data. With a rater, scores against `label-<rater>.json` instead and
+ * writes results-<rater>.json and results-<rater>.md.
+ */
+export function report(root: string, runDir: string, rater?: string): string {
   const config = JSON.parse(
     fs.readFileSync(path.join(runDir, 'config.json'), 'utf-8'),
   ) as RunConfig;
-  const labels = loadDataset(path.join(root, 'study', 'items'))
-    .map((i) => i.label)
-    .filter((l) => config.itemIds.includes(l.id));
+  const itemsDir = path.join(root, 'study', 'items');
+  const items = loadDataset(itemsDir).filter((i) =>
+    config.itemIds.includes(i.label.id),
+  );
+  let labels = items.map((i) => i.label);
+  if (rater !== undefined) {
+    const loaded = loadRaterLabels(items, itemsDir, rater);
+    if (loaded.missing.length > 0) {
+      throw new Error(
+        `no ${raterLabelFile(rater)} for ${loaded.missing.join(', ')}`,
+      );
+    }
+    labels = loaded.labels;
+  }
+  const suffix = rater === undefined ? '' : `-${rater}`;
   const calls = readJsonl<CallRecord>(path.join(runDir, 'calls.jsonl'));
   const analyses = readJsonl<AnalysisRecord>(
     path.join(runDir, 'analyses.jsonl'),
@@ -82,18 +100,45 @@ export function report(root: string, runDir: string): string {
     scoredCategories: SCORED_CATEGORIES,
   });
   fs.writeFileSync(
-    path.join(runDir, 'results.json'),
+    path.join(runDir, `results${suffix}.json`),
     JSON.stringify(results, null, 2) + '\n',
   );
-  const markdown = renderReport(config, labels, results);
-  fs.writeFileSync(path.join(runDir, 'results.md'), markdown);
+  const markdown = renderReport(
+    config,
+    labels,
+    results,
+    rater === undefined ? 'label.json' : raterLabelFile(rater),
+  );
+  fs.writeFileSync(path.join(runDir, `results${suffix}.md`), markdown);
   return markdown;
+}
+
+/** Compares label.json with label-<rater>.json across the dataset; no API calls. */
+export function agreement(root: string, rater: string): string {
+  const itemsDir = path.join(root, 'study', 'items');
+  const items = loadDataset(itemsDir);
+  const { labels, missing } = loadRaterLabels(items, itemsDir, rater);
+  if (labels.length === 0) {
+    throw new Error(`no item has a ${raterLabelFile(rater)}`);
+  }
+  const result = compareLabels(
+    items.map((i) => i.label),
+    labels,
+    SCORED_CATEGORIES,
+  );
+  return renderAgreement(result, raterLabelFile(rater), missing);
 }
 
 export async function main(root: string, args: string[]): Promise<void> {
   const [command, ...rest] = args;
   if (command === 'report' && rest[0]) {
-    process.stdout.write(report(root, path.resolve(rest[0])));
+    process.stdout.write(
+      report(root, path.resolve(rest[0]), flag(rest, 'labels')),
+    );
+    return;
+  }
+  if (command === 'agreement' && rest[0]) {
+    process.stdout.write(agreement(root, rest[0]));
     return;
   }
   if (command !== 'run') {
