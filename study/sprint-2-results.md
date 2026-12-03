@@ -4,11 +4,10 @@ Follows the [Sprint 2 pre-registration](README.md#sprint-2-pre-registration),
 signed off on Dec 2 2026 before any Sprint 2 run. Sprint 1 results are in
 [sprint-1-results.md](sprint-1-results.md).
 
-> **Status: partial.** The labels, agreement, adjudication, guide changes and
-> the Sprint 1 re-score are final. The two pre-registered Sprint 2 runs have
-> not been made yet: the first attempt was rejected by the API (invalid key)
-> before any call was billed. Every section marked **PLACEHOLDER** is filled in
-> once those runs exist.
+> **Status: final.** Both pre-registered Sprint 2 runs were made on Dec 2 2026
+> (PST) and scored offline against the gold labels and each labeller. A first
+> attempt earlier the same day was rejected by the API (invalid key) before any
+> call was billed.
 
 > **AI labellers.** Labeller 1 on the 8 new items is an AI-assisted draft
 > pending George's confirmation. Labeller 2 is an AI model labelling blind. The
@@ -141,60 +140,150 @@ reproduces the pre-registered figures (F1 28.6%, accuracy 70.6%). The gold F1
 is higher because adjudication made strategy-credit's modularity a `yes` that
 the detector already fired on.
 
-## Sprint 2 runs — PLACEHOLDER
+## Sprint 2 runs
 
 Pre-registered: Sonnet (`claude-sonnet-4-6`), temperature 0, 5 repeats, current
+`main`. Every call returned `claude-sonnet-4-6`.
+
+| Run                                          | Folder                                                                                                   | Calls | Cost  | Errors |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----- | ----- | ------ |
+| Per-category, 8 new items (`--items`)        | [`runs/2026-12-02-sonnet-4-6-per-category-new-items`](runs/2026-12-02-sonnet-4-6-per-category-new-items) | 320   | $2.73 | 0      |
+| Single mode, all 14 items                    | [`runs/2026-12-02-sonnet-4-6-single`](runs/2026-12-02-sonnet-4-6-single)                                 | 70    | $0.96 | 0      |
+| Per-category pool (Sprint 1 reference + new) | [`runs/2026-12-02-sonnet-4-6-per-category-pooled`](runs/2026-12-02-sonnet-4-6-per-category-pooled)       | 560   | —     | 0      |
+
+The per-category run was made at `2fac3d9`. The single-mode run records
+`71c46e0`, the commit that added the per-category run's data; the code is
+the same. DeepSeek Flash (optional) is skipped. Its runner code is not on
 `main`.
-
-| Run                                          | Folder                                                    | Calls | Cost      | Errors    |
-| -------------------------------------------- | --------------------------------------------------------- | ----- | --------- | --------- |
-| Per-category, 8 new items (`--items`)        | `runs/<date>-sonnet-4-6-per-category-new-items` (pending) | 320   | _pending_ | _pending_ |
-| Single mode, all 14 items                    | `runs/<date>-sonnet-4-6-single` (pending)                 | 70    | _pending_ | _pending_ |
-| Per-category pool (Sprint 1 reference + new) | `runs/<date>-sonnet-4-6-per-category-pooled` (pending)    | 560   | —         | —         |
-
-DeepSeek Flash (optional) is skipped. Its runner code is not on `main`.
 
 Estimated cost, from the Sprint 1 reference run's measured tokens per
 character: per-category about $2.2–2.5, single mode about $1.0–1.2, so about
-$3.2–3.7 in total. The hard stop is a projected $4.
+$3.2–3.7 in total. The hard stop was a projected $4, monitored live from the
+tokens in `calls.jsonl`. Measured: per-category came in above its estimate
+($2.73), because the new credit twins fire up to 5 categories and each fired
+answer is longer. Single mode came in below ($0.96). The total, $3.69, stayed
+inside the range.
 
-## Headline: single vs per-category — PLACEHOLDER
+## Headline: single vs per-category
 
-| Metric (14 items, 6 categories, gold) | Single mode | Per-category (pooled) | Baseline                 |
-| ------------------------------------- | ----------- | --------------------- | ------------------------ |
-| Pair-level flip rate                  | _pending_   | _pending_             | < 5% (H1)                |
-| Pooled pair-level F1                  | _pending_   | _pending_             | always-yes _pending_     |
-| Pooled pair-level accuracy            | _pending_   | _pending_             | always-no _pending_      |
-| Item-level accuracy                   | _pending_   | _pending_             | pattern oracle _pending_ |
-| Primary category fires on credit twin | _pending_   | _pending_             | ≥ 2/3 (H2)               |
-| Twin pairs discriminated              | _pending_   | _pending_             | ≥ 2/3 (H3)               |
-| Latency per analysis, p95             | _pending_   | _pending_             | < 10 s (H6)              |
-| Cost per analysis                     | _pending_   | _pending_             | —                        |
+Scored against the gold labels, which are AI-adjudicated and pending George's
+confirmation (see the AI labellers note at the top).
+82 of the 84 pairs are scored; the 2 `unsure` pairs are excluded.
 
-## Hypotheses H1 to H7 — PLACEHOLDER
+| Metric (14 items, 6 categories, gold)     | Single mode            | Per-category (pooled)             | Baseline                    |
+| ----------------------------------------- | ---------------------- | --------------------------------- | --------------------------- |
+| Pair-level flip rate                      | 0.0%                   | 1.2%                              | < 5% (H1)                   |
+| Pooled pair-level F1                      | **77.8%** (7 TP, 1 FP) | 37.8% (7 TP, 20 FP)               | always-yes 21.7%            |
+| Pooled pair-level accuracy                | **95.1%**              | 72.0%                             | always-no 87.8%             |
+| Pooled precision / recall                 | 87.5% / 70.0%          | 25.9% / 70.0%                     | —                           |
+| Item-level accuracy                       | 13/14 (92.9%)          | 10/14 (71.4%)                     | pattern oracle 9/14 (64.3%) |
+| Primary category fires on credit twin     | 6/7                    | 6/7                               | ≥ 2/3 (H2)                  |
+| Twin pairs discriminated                  | 6/7                    | 6/7                               | ≥ 2/3 (H3)                  |
+| Mean categories fired, credit / no-credit | 1.00 / 0.14            | 3.09 / 0.86                       | —                           |
+| Latency per analysis, p95                 | 11.1 s                 | 11.8 s                            | < 10 s (H6)                 |
+| Cost per analysis                         | $0.014                 | $0.068 (new items), $0.063 pooled | —                           |
 
-| ID  | Single mode                        | Per-category (pooled) |
-| --- | ---------------------------------- | --------------------- |
-| H1  | _pending_                          | _pending_             |
-| H2  | _pending_                          | _pending_             |
-| H3  | _pending_                          | _pending_             |
-| H4  | _pending_                          | _pending_             |
-| H5  | _pending_                          | _pending_             |
-| H6  | _pending_                          | _pending_             |
-| H7  | _pending_ (`h7 <single> <pooled>`) | —                     |
+Single mode removes almost every false positive. Its one false positive is
+`retry-callback-no-credit`, reported as abstraction on all 5 repeats; that is
+also its one item-level error. Per-category fires on 4 of the 7 no-credit twins
+and spreads secondary categories over the credit twins (up to 5 per analysis on
+`retry-callback-credit` and `stats-hook-credit`). Both modes have the same
+recall, 7 of 10 positive pairs, because single mode can report only one
+category and so misses every secondary `yes`.
 
-## Sensitivity to the labeller — PLACEHOLDER
+Each mode misses one primary category, on a different pair. Single mode reports
+`observer-credit` as abstraction instead of modularity, so it fails the observer
+pair. Per-category never fires abstraction on `adapter-credit` (0/5, as in
+Sprint 1), so it fails the adapter pair.
 
-Each run is re-scored with `report --labels r1|r2|r3` (r3 covers the 6 Sprint 1
-items only). A hypothesis whose result is the same under gold, r1 and r2 holds.
-One that flips is reported here as label uncertainty, next to κ. Results under
-r2 are marked as AI-labelled.
+Single mode is about 5 times cheaper per analysis, but not faster: its one
+call returns a longer answer than any one of the 8 parallel per-category calls,
+so both modes miss the 10 s p95 target.
+
+**Category order (post hoc).** The single-mode category order is seeded by the
+anchor name. The reported category sat at positions 0 to 5 across the 8 items
+that fired, with no clustering at the first slot. Only `immutable-api-credit`
+reported its first-listed category (api-stability, as flagged in the
+pre-registration's threats), and that is also its labelled primary.
+
+## Hypotheses H1 to H7
+
+Gold labels. H1 to H6 come from `report`, H7 from
+`h7 runs/2026-12-02-sonnet-4-6-single runs/2026-12-02-sonnet-4-6-per-category-pooled`.
+
+| ID  | Single mode                                          | Per-category (pooled)                            |
+| --- | ---------------------------------------------------- | ------------------------------------------------ |
+| H1  | PASS, 0.0%                                           | PASS, 1.2%                                       |
+| H2  | PASS, 6/7                                            | PASS, 6/7                                        |
+| H3  | PASS, 6/7                                            | PASS, 6/7                                        |
+| H4  | PASS, F1 77.8% vs 21.7%; accuracy 95.1% vs 87.8%     | FAIL, F1 37.8% vs 21.7%; accuracy 72.0% vs 87.8% |
+| H5  | PASS, 92.9% vs 64.3%                                 | PASS, 71.4% vs 64.3%                             |
+| H6  | FAIL, 11.1 s                                         | FAIL, 11.8 s                                     |
+| H7  | **PASS**, F1 77.8% vs 37.8%; accuracy 95.1% vs 87.8% | —                                                |
+
+H7 holds: on the same 14 items, single mode beats per-category pooled F1 and
+beats always-no accuracy. Single mode is the first configuration in this pilot
+to pass H4. Per-category's H5 now passes, where it tied and failed in Sprint 1
+(4/6 vs 4/6): on the 8 new items it gets 6 right against the oracle's 5.
+
+The per-category side pools a Nov 17 run with a Dec 2 run (see the
+pre-registration's _Mixed run dates_ threat). Both returned
+`claude-sonnet-4-6`.
+
+## Sensitivity to the labeller
+
+Each result is re-scored with `report --labels r1|r2`, and H7 with
+`h7 --labels r1|r2`. Results under r2 come from an AI labeller working blind.
+r1 on the 8 new items is an AI-assisted draft.
+
+| Metric                              | Gold           | r1             | r2 (AI, blind) |
+| ----------------------------------- | -------------- | -------------- | -------------- |
+| Scored pairs                        | 82             | 79             | 79             |
+| Single: F1 vs always-yes            | 77.8% vs 21.7% | 82.4% vs 20.5% | 77.8% vs 22.5% |
+| Single: accuracy vs always-no       | 95.1% vs 87.8% | 96.2% vs 88.6% | 94.9% vs 87.3% |
+| Per-category: F1                    | 37.8%          | 35.3%          | 41.2%          |
+| Per-category: accuracy vs always-no | 72.0% vs 87.8% | 72.2% vs 88.6% | 74.7% vs 87.3% |
+| Item-level oracle                   | 64.3%          | 57.1%          | 64.3%          |
+| Single H1–H5 / H6                   | pass / fail    | pass / fail    | pass / fail    |
+| Per-category H1–H3, H5 / H4, H6     | pass / fail    | pass / fail    | pass / fail    |
+| H7                                  | PASS           | PASS           | PASS           |
+
+No hypothesis flips between gold, r1 and r2, so every result above holds under
+each labeller. As noted under [Agreement](#agreement-raw-before-adjudication),
+r1 and r2 never conflict once `unsure` is excluded and both are AI-assisted, so
+this agreement does not rule out a shared bias.
+
+**r3.** `label-r3.json` covers only the 6 Sprint 1 items, and `report` refuses a
+result with an item the rater has not labelled, so the 14-item results can't be
+scored under r3. As a sensitivity check on those 6 items, the single-mode run's
+Sprint 1 items were copied into
+[`runs/2026-12-02-sonnet-4-6-single-sprint-1-items`](runs/2026-12-02-sonnet-4-6-single-sprint-1-items)
+(the same 30 calls; `config.json` records `subsetOf`; no API calls) and compared
+with the Sprint 1 re-score
+[`runs/2026-11-17-sonnet-4-6-5fedccc-rescored-6`](runs/2026-11-17-sonnet-4-6-5fedccc-rescored-6/results.md),
+which is the per-category side of the pool on those items.
+
+| 6 Sprint 1 items, H7 as `h7 <subset> <rescored-6>` | Gold           | r1             | r2 (AI)        | r3             |
+| -------------------------------------------------- | -------------- | -------------- | -------------- | -------------- |
+| Single F1 vs per-category F1                       | 66.7% vs 37.5% | 75.0% vs 28.6% | 66.7% vs 37.5% | 54.5% vs 44.4% |
+| Single accuracy vs always-no                       | 91.7% vs 83.3% | 94.1% vs 85.3% | 91.7% vs 83.3% | 86.1% vs 77.8% |
+| H7                                                 | PASS           | PASS           | PASS           | PASS           |
+| Single H1–H6 on the subset                         | all pass       | all pass       | all pass       | all pass       |
+
+On the 6 items, H7 also passes under r3, with a narrower F1 gap: r3 marks more
+secondary categories `yes`, which single mode can't report. The subset is not a
+pre-registered result: it has 6 items, not 14. Single mode's p95 on the subset is
+9.6 s, so H6 passes there.
 
 ## Spend
 
 | Item                                 | Cost      |
 | ------------------------------------ | --------- |
 | Failed first attempt (auth rejected) | $0.00     |
-| Per-category run                     | _pending_ |
-| Single-mode run                      | _pending_ |
-| **Sprint 2 total**                   | _pending_ |
+| Per-category run                     | $2.73     |
+| Single-mode run                      | $0.96     |
+| **Sprint 2 total**                   | **$3.69** |
+
+Measured from the tokens in each `calls.jsonl` at $3 / $15 per million input /
+output tokens: 669,415 input and 111,835 output tokens over 390 calls. Re-scoring
+and H7 made no API calls.
