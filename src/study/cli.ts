@@ -11,7 +11,13 @@ import {
 } from '@/detectCredit';
 import { compareLabels, renderAgreement } from '@/study/agreement';
 import { loadDataset, loadRaterLabels, raterLabelFile } from '@/study/labels';
-import { computeResults, SCORED_CATEGORIES } from '@/study/metrics';
+import {
+  computeResults,
+  evaluateH7,
+  SCORED_CATEGORIES,
+  StudyResults,
+} from '@/study/metrics';
+import { poolRuns, RunData } from '@/study/pool';
 import { priceOf } from '@/study/pricing';
 import { renderReport } from '@/study/report';
 import { readJsonl, runPilot } from '@/study/runner';
@@ -20,11 +26,16 @@ import { installUsageCapture } from '@/study/usage';
 
 const USAGE = `Usage:
   npm run pilot -- run [--mode single|per-category] [--repeats 5] [--concurrency 2] [--items a,b] [--out study/runs/<id>]
-  npm run pilot -- report <runDir> [--labels <rater>]
+  npm run pilot -- report <runDir> [<runDir>...] [--out <dir>] [--labels <rater>]
+  npm run pilot -- h7 <singleModeResultDir> <perCategoryResultDir> [--labels <rater>]
   npm run pilot -- agreement <rater>
 
 --mode defaults to ${DEFAULT_ANALYSIS_MODE}, as in the extension. single makes one call per analysis;
 per-category makes one call per heuristic (8 per analysis).
+
+report with several runs pools them into one result written to --out; they must share mode,
+model, temperature and repeats, and cover disjoint items. h7 reads the results.json that report
+wrote in each directory.
 
 Model and temperature come from TC_MODEL / TC_TEMPERATURE (defaults: claude-sonnet-4-6, 0).
 The API key comes from ANTHROPIC_API_KEY or the repo-root .env file.`;
@@ -67,15 +78,37 @@ function gitCommit(root: string): string | null {
   }
 }
 
+function readRun(runDir: string): RunData {
+  return {
+    config: JSON.parse(
+      fs.readFileSync(path.join(runDir, 'config.json'), 'utf-8'),
+    ) as RunConfig,
+    calls: readJsonl<CallRecord>(path.join(runDir, 'calls.jsonl')),
+    analyses: readJsonl<AnalysisRecord>(path.join(runDir, 'analyses.jsonl')),
+  };
+}
+
+function resultsFile(rater: string | undefined): string {
+  return rater === undefined ? 'results' : `results-${rater}`;
+}
+
 /**
- * Scores a run directory and writes results.json and results.md next to its
- * raw data. With a rater, scores against `label-<rater>.json` instead and
- * writes results-<rater>.json and results-<rater>.md.
+ * Scores one run, or several pooled into one result, and writes results.json
+ * and results.md: next to the run's raw data, or into `outDir` for a pool,
+ * with the pooled config.json. With a rater, scores against
+ * `label-<rater>.json` instead and writes results-<rater>.json and .md.
  */
-export function report(root: string, runDir: string, rater?: string): string {
-  const config = JSON.parse(
-    fs.readFileSync(path.join(runDir, 'config.json'), 'utf-8'),
-  ) as RunConfig;
+export function report(
+  root: string,
+  runDirs: string[],
+  options: { rater?: string; outDir?: string } = {},
+): string {
+  const { rater } = options;
+  if (runDirs.length > 1 && options.outDir === undefined) {
+    throw new Error('pooling several runs needs --out <dir>');
+  }
+  const { config, calls, analyses } = poolRuns(runDirs.map(readRun));
+  const outDir = options.outDir ?? runDirs[0];
   const itemsDir = path.join(root, 'study', 'items');
   const items = loadDataset(itemsDir).filter((i) =>
     config.itemIds.includes(i.label.id),
@@ -90,17 +123,19 @@ export function report(root: string, runDir: string, rater?: string): string {
     }
     labels = loaded.labels;
   }
-  const suffix = rater === undefined ? '' : `-${rater}`;
-  const calls = readJsonl<CallRecord>(path.join(runDir, 'calls.jsonl'));
-  const analyses = readJsonl<AnalysisRecord>(
-    path.join(runDir, 'analyses.jsonl'),
-  );
   const results = computeResults(labels, calls, analyses, priceOf, {
     mode: config.mode ?? 'per-category',
     scoredCategories: SCORED_CATEGORIES,
   });
+  fs.mkdirSync(outDir, { recursive: true });
+  if (config.pooledFrom) {
+    fs.writeFileSync(
+      path.join(outDir, 'config.json'),
+      JSON.stringify(config, null, 2) + '\n',
+    );
+  }
   fs.writeFileSync(
-    path.join(runDir, `results${suffix}.json`),
+    path.join(outDir, `${resultsFile(rater)}.json`),
     JSON.stringify(results, null, 2) + '\n',
   );
   const markdown = renderReport(
@@ -109,8 +144,52 @@ export function report(root: string, runDir: string, rater?: string): string {
     results,
     rater === undefined ? 'label.json' : raterLabelFile(rater),
   );
-  fs.writeFileSync(path.join(runDir, `results${suffix}.md`), markdown);
+  fs.writeFileSync(path.join(outDir, `${resultsFile(rater)}.md`), markdown);
   return markdown;
+}
+
+function readResults(dir: string, rater: string | undefined): StudyResults {
+  const file = path.join(dir, `${resultsFile(rater)}.json`);
+  const results = JSON.parse(fs.readFileSync(file, 'utf-8')) as Partial<
+    Pick<StudyResults, 'mode' | 'scoredCategories'>
+  >;
+  if (results.mode === undefined || results.scoredCategories === undefined) {
+    throw new Error(
+      `${file} predates scored categories; run report on it again first`,
+    );
+  }
+  return results as StudyResults;
+}
+
+/** Evaluates H7 from two reported results; no API calls. */
+export function h7(
+  root: string,
+  singleDir: string,
+  perCategoryDir: string,
+  rater?: string,
+): string {
+  const h = evaluateH7(
+    readResults(singleDir, rater),
+    readResults(perCategoryDir, rater),
+  );
+  return [
+    `# H7 (${rater === undefined ? 'label.json' : raterLabelFile(rater)})`,
+    '',
+    `- Single mode: ${path.relative(root, singleDir)}`,
+    `- Per-category: ${path.relative(root, perCategoryDir)}`,
+    '',
+    '| ID | Hypothesis | Observed | Result |',
+    '| --- | --- | --- | --- |',
+    `| ${h.id} | ${h.statement} | ${h.observed} | ${h.pass === null ? 'n/a' : h.pass ? 'PASS' : 'FAIL'} |`,
+    '',
+  ].join('\n');
+}
+
+/** Arguments that are neither a `--flag` nor a flag's value. */
+function positionals(args: string[]): string[] {
+  return args.filter(
+    (a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'),
+  );
 }
 
 /** Compares label.json with label-<rater>.json across the dataset; no API calls. */
@@ -131,10 +210,23 @@ export function agreement(root: string, rater: string): string {
 
 export async function main(root: string, args: string[]): Promise<void> {
   const [command, ...rest] = args;
-  if (command === 'report' && rest[0]) {
+  if (command === 'report' && positionals(rest).length > 0) {
+    const out = flag(rest, 'out');
     process.stdout.write(
-      report(root, path.resolve(rest[0]), flag(rest, 'labels')),
+      report(
+        root,
+        positionals(rest).map((d) => path.resolve(d)),
+        {
+          rater: flag(rest, 'labels'),
+          outDir: out === undefined ? undefined : path.resolve(out),
+        },
+      ),
     );
+    return;
+  }
+  if (command === 'h7' && positionals(rest).length === 2) {
+    const [single, perCategory] = positionals(rest).map((d) => path.resolve(d));
+    process.stdout.write(h7(root, single, perCategory, flag(rest, 'labels')));
     return;
   }
   if (command === 'agreement' && rest[0]) {
@@ -171,5 +263,5 @@ export async function main(root: string, args: string[]): Promise<void> {
     log: (line) => process.stdout.write(line + '\n'),
   });
   process.stdout.write(`\nRun ${config.runId} written to ${outDir}\n\n`);
-  process.stdout.write(report(root, outDir));
+  process.stdout.write(report(root, [outDir]));
 }

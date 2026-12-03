@@ -382,6 +382,47 @@ export function evaluateHypotheses(
 }
 
 /**
+ * Pre-registered Sprint 2 hypothesis H7. It compares two results, so it is
+ * evaluated apart from H1 to H6. Both must cover the same items and scored
+ * categories, and `perCategory` is usually a pooled result.
+ */
+export function evaluateH7(
+  single: StudyResults,
+  perCategory: StudyResults,
+): Hypothesis {
+  if (single.mode !== 'single' || perCategory.mode !== 'per-category') {
+    throw new Error(
+      `H7 needs a single-mode and a per-category result, got ${single.mode} and ${perCategory.mode}`,
+    );
+  }
+  const ids = (r: StudyResults) =>
+    r.items
+      .map((i) => i.itemId)
+      .sort()
+      .join(',');
+  if (ids(single) !== ids(perCategory)) {
+    throw new Error('H7 compares results on the same items');
+  }
+  if (single.scoredCategories.join() !== perCategory.scoredCategories.join()) {
+    throw new Error('H7 compares results over the same scored categories');
+  }
+  const gt = (a: number | null, b: number | null) =>
+    a === null || b === null ? null : a > b;
+  const f1 = gt(single.pooled.f1, perCategory.pooled.f1);
+  const accuracy = gt(
+    single.pooled.accuracy,
+    single.baselines.pairAlwaysNo.accuracy,
+  );
+  return {
+    id: 'H7',
+    statement:
+      'On the same items, single-mode pooled pair-level F1 beats per-category pooled F1, and single-mode pooled accuracy beats always-no',
+    observed: `F1 ${pct(single.pooled.f1)} vs ${pct(perCategory.pooled.f1)}; accuracy ${pct(single.pooled.accuracy)} vs ${pct(single.baselines.pairAlwaysNo.accuracy)}`,
+    pass: f1 === null || accuracy === null ? null : f1 && accuracy,
+  };
+}
+
+/**
  * Scores detector calls against human labels. Pairs labelled "unsure" and
  * pairs whose repeats tie are excluded from precision/recall but still count
  * towards flip rate. Categories outside `scoredCategories` are left out of

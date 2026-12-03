@@ -1,6 +1,7 @@
 import { HEURISTIC_CATEGORIES, HeuristicCategory } from '@/prompts/heuristics';
 import {
   computeResults,
+  evaluateH7,
   percentile,
   SCORED_CATEGORIES,
   score,
@@ -450,5 +451,85 @@ describe('single-mode scoring', () => {
     );
     expect(pairOf(singleMode, 'c', 'configurability')?.majority).toBe(true);
     expect(pairOf(singleMode, 'c', 'abstraction')?.majority).toBe(false);
+  });
+});
+
+describe('evaluateH7', () => {
+  const credit = label('c', 'credit', ['configurability', 'abstraction'], []);
+  const twin = label('n', 'no-credit', [], []);
+  const single: ScoringOptions = {
+    mode: 'single',
+    scoredCategories: SCORED_CATEGORIES,
+  };
+  const perCategory: ScoringOptions = {
+    mode: 'per-category',
+    scoredCategories: SCORED_CATEGORIES,
+  };
+  const results = (rows: CallRecord[], options: ScoringOptions) =>
+    computeResults(
+      [credit, twin],
+      rows,
+      analyses(['c', 'n'], 1),
+      priceOf,
+      options,
+    );
+  // Per-category: hits both yes categories but also fires on the twin.
+  const noisy = results(
+    [
+      ...calls('c', 1, (c) => credit.categories[c] === 'yes'),
+      ...calls('n', 1, (c) => c === 'modularity' || c === 'reusability'),
+    ],
+    perCategory,
+  );
+
+  test('passes only when single mode strictly beats per-category F1 and always-no accuracy', () => {
+    const r = results(
+      [...singleCalls('c', ['configurability']), ...singleCalls('n', [false])],
+      single,
+    );
+    // Single: TP 1, FN 1, TN 10, so F1 2/3 and accuracy 11/12 vs always-no 10/12.
+    // Noisy per-category: TP 2, FP 2, TN 8, so F1 is also 2/3.
+    const h = evaluateH7(r, noisy);
+    expect(r.pooled.f1).toBeCloseTo(2 / 3);
+    expect(noisy.pooled.f1).toBeCloseTo(2 / 3);
+    // Equal F1 is not "beats".
+    expect(h.pass).toBe(false);
+
+    const noisier = results(
+      [
+        ...calls('c', 1, (c) => credit.categories[c] === 'yes'),
+        ...calls('n', 1, () => true),
+      ],
+      perCategory,
+    );
+    const pass = evaluateH7(r, noisier);
+    expect(pass.pass).toBe(true);
+    expect(pass.observed).toBe('F1 66.7% vs 40.0%; accuracy 91.7% vs 83.3%');
+  });
+
+  test('fails when single-mode accuracy does not beat always-no', () => {
+    const silent = results(
+      [...singleCalls('c', [false]), ...singleCalls('n', ['abstraction'])],
+      single,
+    );
+    expect(evaluateH7(silent, noisy).pass).toBe(false);
+  });
+
+  test('refuses swapped modes and different items', () => {
+    const r = results(
+      [...singleCalls('c', [false]), ...singleCalls('n', [false])],
+      single,
+    );
+    expect(() => evaluateH7(noisy, r)).toThrow(
+      /single-mode and a per-category/,
+    );
+    const fewer = computeResults(
+      [credit],
+      calls('c', 1, () => false),
+      analyses(['c'], 1),
+      priceOf,
+      perCategory,
+    );
+    expect(() => evaluateH7(r, fewer)).toThrow(/same items/);
   });
 });

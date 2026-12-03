@@ -80,4 +80,6 @@ export interface RunConfig {
   heuristics: HeuristicCategory[];
   itemIds: string[];
   gitCommit: string | null;
+  /** Set on a pooled result: the run ids it was pooled from. */
+  pooledFrom?: string[];
 }

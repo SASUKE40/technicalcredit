@@ -56,6 +56,9 @@ export function renderReport(
     '',
     `- Started: ${config.startedAt}`,
     `- Commit: ${config.gitCommit ?? 'unknown'}`,
+    ...(config.pooledFrom
+      ? [`- Pooled from: ${config.pooledFrom.join(', ')}`]
+      : []),
     `- Models (as returned by the API): ${r.models.join(', ') || 'unknown'}`,
     `- Requested model / temperature: ${config.model} / ${config.temperature ?? 'omitted'}`,
     `- Mode: ${mode}`,
