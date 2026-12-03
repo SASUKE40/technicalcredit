@@ -3,6 +3,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { setExtensionPath } from '@/context/javaParser';
+import {
+  ANALYSIS_MODES,
+  DEFAULT_ANALYSIS_MODE,
+  isAnalysisMode,
+  type AnalysisMode,
+} from '@/detectCredit';
 import { loadDataset } from '@/study/labels';
 import { computeResults } from '@/study/metrics';
 import { priceOf } from '@/study/pricing';
@@ -12,8 +18,11 @@ import type { AnalysisRecord, CallRecord, RunConfig } from '@/study/types';
 import { installUsageCapture } from '@/study/usage';
 
 const USAGE = `Usage:
-  npm run pilot -- run [--repeats 5] [--concurrency 2] [--items a,b] [--out study/runs/<id>]
+  npm run pilot -- run [--mode single|per-category] [--repeats 5] [--concurrency 2] [--items a,b] [--out study/runs/<id>]
   npm run pilot -- report <runDir>
+
+--mode defaults to ${DEFAULT_ANALYSIS_MODE}, as in the extension. single makes one call per analysis;
+per-category makes one call per heuristic (8 per analysis).
 
 Model and temperature come from TC_MODEL / TC_TEMPERATURE (defaults: claude-sonnet-4-6, 0).
 The API key comes from ANTHROPIC_API_KEY or the repo-root .env file.`;
@@ -32,6 +41,18 @@ function positiveInt(value: string | undefined, fallback: number): number {
     throw new Error(`expected a positive integer, got "${value}"`);
   }
   return n;
+}
+
+function analysisMode(value: string | undefined): AnalysisMode {
+  if (value === undefined) {
+    return DEFAULT_ANALYSIS_MODE;
+  }
+  if (!isAnalysisMode(value)) {
+    throw new Error(
+      `expected --mode ${ANALYSIS_MODES.join(' or ')}, got "${value}"`,
+    );
+  }
+  return value;
 }
 
 function gitCommit(root: string): string | null {
@@ -78,6 +99,7 @@ export async function main(root: string, args: string[]): Promise<void> {
     return;
   }
 
+  const mode = analysisMode(flag(rest, 'mode'));
   installUsageCapture();
   setExtensionPath(root);
   const only = flag(rest, 'items')?.split(',');
@@ -94,6 +116,7 @@ export async function main(root: string, args: string[]): Promise<void> {
   const config = await runPilot({
     items,
     outDir,
+    mode,
     repeats: positiveInt(flag(rest, 'repeats'), 5),
     concurrency: positiveInt(flag(rest, 'concurrency'), 2),
     gitCommit: gitCommit(root),

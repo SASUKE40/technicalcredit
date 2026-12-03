@@ -2,10 +2,15 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { buildContextFromSource } from '@/context/buildContext';
+import { readAlternatives, type AnalysisMode } from '@/detectCredit';
 import {
   createHeuristicPrompt,
   HEURISTIC_CATEGORIES,
 } from '@/prompts/heuristics';
+import {
+  createSingleModePrompt,
+  SINGLE_MODE_CATEGORIES,
+} from '@/prompts/singleModePrompt';
 import { SYSTEM_PROMPT } from '@/prompts/systemPrompt';
 import { createUserPrompt } from '@/prompts/userPrompts';
 import type { StudyItem } from '@/study/labels';
@@ -16,6 +21,7 @@ import { callClaude, resolveClaudeConfig } from '@/utils/claude';
 export interface RunOptions {
   items: StudyItem[];
   outDir: string;
+  mode: AnalysisMode;
   repeats: number;
   concurrency: number;
   gitCommit: string | null;
@@ -61,14 +67,85 @@ export function parseVerdict(value: unknown): {
   return { fired: answer.is_tc_candidate, reportedCategory, error: null };
 }
 
-/** Runs every heuristic for one item once, in parallel, as `analyseForTC` does. */
+/**
+ * Single mode: one call over the six in-scope categories, as `analyseForTC`
+ * does. The raw category is recorded even when it is out of scope, so scoring
+ * can count it as a miss rather than an error.
+ */
+async function analyseSingle(
+  itemId: string,
+  repeat: number,
+  userPrompt: string,
+): Promise<CallRecord[]> {
+  const started = Date.now();
+  const { value, error, usage } = await settleWithUsage(() =>
+    callClaude<unknown>(createSingleModePrompt(), userPrompt),
+  );
+  const verdict =
+    error === null
+      ? parseVerdict(value)
+      : { fired: null, reportedCategory: null, error };
+  return [
+    {
+      itemId,
+      repeat,
+      heuristic: null,
+      ...verdict,
+      alternatives: verdict.fired
+        ? readAlternatives(
+            value,
+            SINGLE_MODE_CATEGORIES,
+            verdict.reportedCategory,
+          ).map((a) => a.category)
+        : [],
+      latencyMs: Date.now() - started,
+      model: usage.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+    },
+  ];
+}
+
+function callsFor(
+  mode: AnalysisMode,
+  itemId: string,
+  repeat: number,
+  userPrompt: string,
+): Promise<CallRecord[]> {
+  switch (mode) {
+    case 'single':
+      return analyseSingle(itemId, repeat, userPrompt);
+    case 'per-category':
+      return analysePerCategory(itemId, repeat, userPrompt);
+    default: {
+      const unhandled: never = mode;
+      return unhandled;
+    }
+  }
+}
+
+/** Runs one analysis of an item in `mode`, as `analyseForTC` does. */
 async function analyse(
+  mode: AnalysisMode,
   itemId: string,
   repeat: number,
   userPrompt: string,
 ): Promise<{ calls: CallRecord[]; analysis: AnalysisRecord }> {
   const started = Date.now();
-  const calls = await Promise.all(
+  const calls = await callsFor(mode, itemId, repeat, userPrompt);
+  return {
+    calls,
+    analysis: { itemId, repeat, latencyMs: Date.now() - started },
+  };
+}
+
+/** Per-category mode: every heuristic once, in parallel. */
+async function analysePerCategory(
+  itemId: string,
+  repeat: number,
+  userPrompt: string,
+): Promise<CallRecord[]> {
+  return Promise.all(
     HEURISTIC_CATEGORIES.map(async (heuristic): Promise<CallRecord> => {
       const callStarted = Date.now();
       const { value, error, usage } = await settleWithUsage(() =>
@@ -93,10 +170,6 @@ async function analyse(
       };
     }),
   );
-  return {
-    calls,
-    analysis: { itemId, repeat, latencyMs: Date.now() - started },
-  };
 }
 
 /**
@@ -104,7 +177,7 @@ async function analyse(
  * call to `calls.jsonl` as it completes, so an interrupted run keeps its data.
  */
 export async function runPilot(options: RunOptions): Promise<RunConfig> {
-  const { items, outDir, repeats, concurrency, log } = options;
+  const { items, outDir, mode, repeats, concurrency, log } = options;
   fs.mkdirSync(outDir, { recursive: true });
 
   const claudeConfig = resolveClaudeConfig({});
@@ -115,7 +188,11 @@ export async function runPilot(options: RunOptions): Promise<RunConfig> {
     concurrency,
     model: claudeConfig.model,
     temperature: claudeConfig.temperature,
-    heuristics: [...HEURISTIC_CATEGORIES],
+    mode,
+    heuristics:
+      mode === 'single'
+        ? [...SINGLE_MODE_CATEGORIES]
+        : [...HEURISTIC_CATEGORIES],
     itemIds: items.map((i) => i.label.id),
     gitCommit: options.gitCommit,
   };
@@ -145,7 +222,12 @@ export async function runPilot(options: RunOptions): Promise<RunConfig> {
     while (next < jobs.length) {
       const job = jobs[next++];
       const prompt = prompts.get(job.itemId) ?? '';
-      const { calls, analysis } = await analyse(job.itemId, job.repeat, prompt);
+      const { calls, analysis } = await analyse(
+        mode,
+        job.itemId,
+        job.repeat,
+        prompt,
+      );
       fs.appendFileSync(
         callsFile,
         calls.map((c) => JSON.stringify(c)).join('\n') + '\n',
@@ -154,7 +236,7 @@ export async function runPilot(options: RunOptions): Promise<RunConfig> {
       done++;
       const fired = calls
         .filter((c) => c.fired)
-        .map((c) => c.heuristic)
+        .map((c) => c.heuristic ?? c.reportedCategory)
         .join(', ');
       const errors = calls.filter((c) => c.error !== null).length;
       log(

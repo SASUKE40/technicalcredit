@@ -1,3 +1,4 @@
+import type { AnalysisMode } from '@/detectCredit';
 import type { HeuristicCategory } from '@/prompts/heuristics';
 
 export type LabelValue = 'yes' | 'no' | 'unsure';
@@ -30,14 +31,20 @@ export interface ItemLabel {
   labeller: string;
 }
 
-/** One detector call: a single heuristic on a single item in a single repeat. */
+/**
+ * One detector call on a single item in a single repeat: one heuristic in
+ * per-category mode, or the one call of the analysis in single mode.
+ */
 export interface CallRecord {
   itemId: string;
   repeat: number;
-  heuristic: HeuristicCategory;
+  /** null in single mode, where one call weighs every in-scope category. */
+  heuristic: HeuristicCategory | null;
   fired: boolean | null;
-  /** Category string the model wrote in its answer, for drift analysis. */
+  /** Category string the model wrote in its answer: drift in per-category mode, the verdict in single mode. */
   reportedCategory: string | null;
+  /** Single mode only: valid ranked alternatives, at most two. */
+  alternatives?: string[];
   error: string | null;
   latencyMs: number;
   model: string | null;
@@ -67,6 +74,9 @@ export interface RunConfig {
   model: string;
   /** null means the parameter was omitted from requests. */
   temperature: number | null;
+  /** Missing in runs made before single mode existed, which are per-category. */
+  mode?: AnalysisMode;
+  /** Categories the run asked about: all eight per-category, the six in-scope in single mode. */
   heuristics: HeuristicCategory[];
   itemIds: string[];
   gitCommit: string | null;

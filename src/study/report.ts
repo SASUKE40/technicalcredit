@@ -34,6 +34,8 @@ export function renderReport(
   r: StudyResults,
 ): string {
   const b = r.baselines;
+  const mode = config.mode ?? 'per-category';
+  const callsPerAnalysis = mode === 'single' ? 1 : config.heuristics.length;
   const cell = (itemId: string, category: string) => {
     const p = r.pairs.find(
       (x) => x.itemId === itemId && x.category === category,
@@ -52,7 +54,8 @@ export function renderReport(
     `- Commit: ${config.gitCommit ?? 'unknown'}`,
     `- Models (as returned by the API): ${r.models.join(', ') || 'unknown'}`,
     `- Requested model / temperature: ${config.model} / ${config.temperature ?? 'omitted'}`,
-    `- Items × repeats × heuristics: ${config.itemIds.length} × ${config.repeats} × ${config.heuristics.length} = ${r.calls.total} calls (${r.calls.errors} errors)`,
+    `- Mode: ${mode}`,
+    `- Items × repeats × calls per analysis: ${config.itemIds.length} × ${config.repeats} × ${callsPerAnalysis} = ${r.calls.total} calls (${r.calls.errors} errors)`,
     `- Tokens: ${r.tokens.input} in / ${r.tokens.output} out (${r.tokens.callsWithUsage} calls with usage)`,
     `- Cost: ${r.costUsd.total === null ? 'n/a' : `$${r.costUsd.total.toFixed(2)}`} total, ${r.costUsd.perAnalysis === null ? 'n/a' : `$${r.costUsd.perAnalysis.toFixed(3)}`} per analysis`,
     `- Latency per analysis: p50 ${((r.latencyMs.p50 ?? 0) / 1000).toFixed(1)} s, p95 ${((r.latencyMs.p95 ?? 0) / 1000).toFixed(1)} s, max ${((r.latencyMs.max ?? 0) / 1000).toFixed(1)} s`,
