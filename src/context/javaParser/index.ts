@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import {
   ConstructMetrics,
   DECLARATION_TYPES,
+  NESTED_TYPE_MAP,
   TYPE_DECLARATION_TYPES,
 } from './types';
 import { nodeAnnotations } from './helpers';
@@ -147,6 +148,16 @@ export interface TypeDeclarationTarget {
   startRow: number;
   /** Categories of the TC annotations already attached to the declaration. */
   existingCategories: string[];
+}
+
+/** A label for messages, e.g. `class QuoteService` rather than the node kind. */
+export function describeTypeDeclaration(
+  target: Pick<TypeDeclarationTarget, 'kind' | 'name'>,
+): string {
+  const keyword =
+    NESTED_TYPE_MAP[target.kind] ??
+    target.kind.replace(/_declaration$/, '').replace(/_/g, ' ');
+  return `${keyword} ${target.name}`;
 }
 
 function toTarget(node: Node): TypeDeclarationTarget {

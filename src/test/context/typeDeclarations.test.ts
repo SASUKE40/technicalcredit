@@ -1,6 +1,7 @@
 import * as path from 'path';
 
 import {
+  describeTypeDeclaration,
   extractMetrics,
   locateTypeDeclaration,
   setExtensionPath,
@@ -86,5 +87,24 @@ describe('typeDeclarationAt / locateTypeDeclaration', () => {
     expect(
       await locateTypeDeclaration(SOURCE, 'class_declaration', 'Gone', 0),
     ).toBeNull();
+  });
+});
+
+describe('describeTypeDeclaration', () => {
+  test('names the declaration by its Java keyword, not its node kind', async () => {
+    expect(
+      describeTypeDeclaration({
+        kind: 'class_declaration',
+        name: 'QuoteService',
+      }),
+    ).toBe('class QuoteService');
+    const record = await typeDeclarationAt(SOURCE, 13);
+    expect(record && describeTypeDeclaration(record)).toBe('record Point');
+    expect(
+      describeTypeDeclaration({
+        kind: 'annotation_type_declaration',
+        name: 'Tag',
+      }),
+    ).toBe('annotation type Tag');
   });
 });

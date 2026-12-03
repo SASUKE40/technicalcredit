@@ -2,7 +2,10 @@ import * as vscode from 'vscode';
 
 import { showAnalysisError } from '@/claudeSettings';
 import { buildContext, indentOfLine } from '@/context/buildContext';
-import { locateTypeDeclaration } from '@/context/javaParser';
+import {
+  describeTypeDeclaration,
+  locateTypeDeclaration,
+} from '@/context/javaParser';
 import { findAdrs } from '@/context/findAdrs';
 import { callClaude } from '@/utils/claude';
 import {
@@ -100,7 +103,7 @@ export async function analyseForTC(controller: PendingAnnotation) {
 
         if (candidates.length === 0) {
           vscode.window.showInformationMessage(
-            `Analyse for TC: no TC detected in ${kind} ${name}.`,
+            `Analyse for TC: no TC detected in ${describeTypeDeclaration({ kind, name })}.`,
           );
           return;
         }
