@@ -34,7 +34,7 @@ const PAYOFF_TEST = `## The payoff test
 
 Structure alone is not credit. Answer yes only if the code lets you answer both questions:
 
-1. Which change does this design make cheaper? Name a specific, plausible change, such as "adding another rate rule" or "replacing the email vendor".
+1. Which change does this design make cheaper? Name a specific, plausible change, such as "adding a new report format" or "moving to another database".
 2. Is the mechanism used? The variation point must be exercised in this code: an implementation that is injected or selected, a configured value that changes behaviour, listeners that are registered at runtime, a metric that is recorded. An interface with one hard-wired implementation, a parameter that is always given the same value, or an extension point that nothing reaches is not used.
 
 "Structure present, credit unrealised" is a no. If the type has the shape of a pattern but nothing in the code uses the mechanism to make a change cheaper, return is_tc_candidate false and say so in not_tc_reason.`;
