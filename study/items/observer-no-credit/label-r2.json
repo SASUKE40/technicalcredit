@@ -1,0 +1,22 @@
+{
+  "id": "observer-no-credit",
+  "pair": "observer",
+  "variant": "no-credit",
+  "file": "StockLevels.java",
+  "anchor": "StockLevels",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": ["observer"],
+  "rationale": "No credit. This is a modularity/observer look-alike: StockLevels notifies a StockListener, but the single listener is a ReorderDesk created with new inside the class and there is no registration point, so adding a reaction still means editing StockLevels.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

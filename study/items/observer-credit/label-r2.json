@@ -1,0 +1,22 @@
+{
+  "id": "observer-credit",
+  "pair": "observer",
+  "variant": "credit",
+  "file": "StockLevels.java",
+  "anchor": "StockLevels",
+  "tc": true,
+  "primaryCategory": "modularity",
+  "categories": {
+    "abstraction": "yes",
+    "modularity": "yes",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": ["observer"],
+  "rationale": "Primary: modularity. A new reaction to stock changes plugs in as a new StockListener through subscribe/unsubscribe without editing StockLevels, and two independent listeners (ReorderDesk, ShelfDisplay) show it in use. Abstraction is yes because StockLevels depends only on the injected listener contract. These are domain events with println consumers rather than operational telemetry, so observability is no.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

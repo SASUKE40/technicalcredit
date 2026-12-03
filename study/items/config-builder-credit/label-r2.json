@@ -1,0 +1,22 @@
+{
+  "id": "config-builder-credit",
+  "pair": "config-builder",
+  "variant": "credit",
+  "file": "RateLimiter.java",
+  "anchor": "RateLimiter",
+  "tc": true,
+  "primaryCategory": "configurability",
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "yes",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Primary: configurability. Limits and window can be tuned per environment without a rebuild: LimiterConfig is built from Properties with defaults, injected into RateLimiter, and both values reach tryAcquire. The builder belongs to the helper LimiterConfig, not the anchor, so no pattern is listed.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "immutable-api-no-credit",
+  "pair": "immutable-api",
+  "variant": "no-credit",
+  "file": "PriceList.java",
+  "anchor": "PriceList",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "No credit. This is an API-stability look-alike: it implements PriceLookup but exposes public mutable fields, takes a concrete HashMap, hands out its internal list via getSkus and mutates through setPrice, so changing the internal representation would break callers.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

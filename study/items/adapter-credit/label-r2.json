@@ -1,0 +1,22 @@
+{
+  "id": "adapter-credit",
+  "pair": "adapter",
+  "variant": "credit",
+  "file": "EmailNotifier.java",
+  "anchor": "EmailNotifier",
+  "tc": true,
+  "primaryCategory": "abstraction",
+  "categories": {
+    "abstraction": "yes",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": ["adapter"],
+  "rationale": "Primary: abstraction. Swapping the mail vendor is cheaper: EmailNotifier implements the domain Notifier contract, takes the Acme client by injection and translates send(recipient, subject, text) into AcmeMessage/HTML, so callers never see Acme types. Only one Notifier implementation is visible, but the adapter translation and hidden vendor type are the guide's named positive signs.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

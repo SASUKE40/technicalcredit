@@ -1,0 +1,22 @@
+{
+  "id": "stats-hook-credit",
+  "pair": "stats-hook",
+  "variant": "credit",
+  "file": "PriceCache.java",
+  "anchor": "PriceCache",
+  "tc": true,
+  "primaryCategory": "observability",
+  "categories": {
+    "abstraction": "unsure",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "unsure",
+    "observability": "yes",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": ["observer"],
+  "rationale": "Primary: observability. Attaching a metrics backend needs no edit: an injected CacheStats hook receives hit, miss (with load duration) and eviction events, with a NONE default. Abstraction is unsure because the loader is an injected Function but no source implementations are shown. Configurability is unsure because capacity is injected and used, but no config source is visible.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "adapter-no-credit",
+  "pair": "adapter",
+  "variant": "no-credit",
+  "file": "EmailSender.java",
+  "anchor": "EmailSender",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "No credit. This is an abstraction look-alike: EmailSender is a pass-through wrapper whose public submit takes the vendor's AcmeMessage and returns raw vendor status codes, so callers stay coupled to Acme and a vendor switch still breaks them. It does no translation, so it is not listed as an adapter.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "config-builder-no-credit",
+  "pair": "config-builder",
+  "variant": "no-credit",
+  "file": "RateLimiter.java",
+  "anchor": "RateLimiter",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "No credit. This is a configurability look-alike: LimiterConfig has a builder, but the limit and window that matter are static constants, the config is built inline in a no-arg constructor, and only an unused name is set. The 'limited' message is a plain System.out.println, not observability.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

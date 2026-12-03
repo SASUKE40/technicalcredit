@@ -1,0 +1,22 @@
+{
+  "id": "stats-hook-no-credit",
+  "pair": "stats-hook",
+  "variant": "no-credit",
+  "file": "PriceCache.java",
+  "anchor": "PriceCache",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "unsure",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "unsure",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "No credit. This is an observability look-alike: hit and miss counters are private fields that nothing can read, and hits, misses and evictions are only printed with System.out.println. Abstraction is unsure because the loader is an injected Function with no implementations shown. Configurability is unsure because capacity is injected but has no visible config source.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "immutable-api-credit",
+  "pair": "immutable-api",
+  "variant": "credit",
+  "file": "PriceList.java",
+  "anchor": "PriceList",
+  "tc": true,
+  "primaryCategory": "api-stability",
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "yes",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Primary: api-stability. Internal representation can change without breaking callers: the class is final and immutable with Map.copyOf/List.copyOf defensive copies, has a private constructor behind the of() factory, uses copy-on-write withPrice instead of setters, uses interface types (Map, List, Optional) and adds priceOrDefault as a default method. Static factory and value object are not GoF patterns.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

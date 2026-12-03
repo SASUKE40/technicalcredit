@@ -1,0 +1,22 @@
+{
+  "id": "strategy-no-credit",
+  "pair": "strategy",
+  "variant": "no-credit",
+  "file": "QuoteService.java",
+  "anchor": "QuoteService",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": ["strategy"],
+  "rationale": "No credit. This is an abstraction/strategy look-alike: RateRule has one implementation, FlatRate, created with new inside QuoteService, and all the pricing variations are hard-coded branches inside it. handlingCents is a constant (150) assigned in the no-arg constructor, so configurability is a look-alike too.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

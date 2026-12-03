@@ -1,0 +1,22 @@
+{
+  "id": "retry-callback-credit",
+  "pair": "retry-callback",
+  "variant": "credit",
+  "file": "RemoteCalls.java",
+  "anchor": "RemoteCalls",
+  "tc": true,
+  "primaryCategory": "reusability",
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "unsure",
+    "observability": "no",
+    "reusability": "yes",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "Primary: reusability. Retry logic is written once as a generic withRetry(Supplier<T>) callback helper used for both Long (price) and Integer (stock), so a new remote call reuses it and a bug is fixed once. Configurability is unsure because attempts is injected and drives the loop, but the file shows no external config source. Callback helpers are not GoF patterns.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

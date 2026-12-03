@@ -1,0 +1,22 @@
+{
+  "id": "retry-callback-no-credit",
+  "pair": "retry-callback",
+  "variant": "no-credit",
+  "file": "RemoteCalls.java",
+  "anchor": "RemoteCalls",
+  "tc": false,
+  "primaryCategory": null,
+  "categories": {
+    "abstraction": "no",
+    "modularity": "no",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "no",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": [],
+  "rationale": "No credit. The retry loop is copied into fetchPrice and fetchStock (reusability negative sign), and attempts (3) and back-off are hard-coded magic numbers (configurability negative sign). The concrete InventoryApi is injected, but it is not a contract.",
+  "labeller": "Labeller 2 (AI, blind)"
+}

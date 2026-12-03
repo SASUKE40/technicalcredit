@@ -1,0 +1,22 @@
+{
+  "id": "strategy-credit",
+  "pair": "strategy",
+  "variant": "credit",
+  "file": "QuoteService.java",
+  "anchor": "QuoteService",
+  "tc": true,
+  "primaryCategory": "configurability",
+  "categories": {
+    "abstraction": "yes",
+    "modularity": "yes",
+    "api-stability": "no",
+    "automation": "no",
+    "configurability": "yes",
+    "observability": "no",
+    "reusability": "no",
+    "compliance-readiness": "no"
+  },
+  "designPatterns": ["strategy"],
+  "rationale": "Primary: configurability. Switching the shipping rule per environment is a property change: shipping.rule selects among three real RateRule implementations. Abstraction is yes because QuoteService depends only on the injected RateRule contract. Modularity is yes because a new rule is added as a new class registered in the injected map, with no edit to QuoteService.",
+  "labeller": "Labeller 2 (AI, blind)"
+}
