@@ -233,10 +233,11 @@ The suite has two layers:
 - **Context unit tests** (`buildContextCore.test.ts`) — verify the pure, vscode-free
   context assembly (e.g. package/import extraction) against the
   `src/test/mockCode/MockTest.java` fixture. These run offline.
-- **Live heuristic tests** (`priorityHeuristicTests/h1, h2, h4, h5`) — send fixture
-  constructs through the full production path (`buildContextFromSource` →
+- **Live heuristic tests** (`creational/prototype/positive.test.ts` and
+  `negative.test.ts`) — send fixture constructs through the full production path (`buildContextFromSource` →
   `createUserPrompt` → `callClaude`) via the `support/analyseLive.ts` helper, then
-  assert on the parsed `TCResult` JSON (positive and negative cases per heuristic).
+  assert on the parsed `TCResult` JSON (positive and negative cases, judged by the
+  abstraction heuristic).
   These make real Claude API calls, so they **require `ANTHROPIC_API_KEY`** and use a
   60s per-test timeout. `npm test` bundles `dist/` first, because the parser loads its
   WebAssembly grammar from there.
@@ -244,7 +245,7 @@ The suite has two layers:
   `heuristicPrompts.test.ts`) — check model/temperature/API key resolution, error
   messages, and that every heuristic has real criteria. These run offline.
 
-Remaining heuristics do not yet have dedicated live fixture coverage.
+The other seven heuristics do not yet have dedicated live fixture coverage.
 
 ## Pilot study
 
@@ -324,8 +325,16 @@ study/                        # Pilot items, runs, labelling guide, pre-registra
 - **No caching or deduplication.** The same construct analyzed twice fires the full
   set of API calls again and may insert a second annotation. Responses should be
   cached by file hash and analyzed constructs tracked to prevent re-insertion.
-- **Only 5 of 9 heuristics implemented (H1–H5).** Automation, Compliance-Readiness, Knowledge Preservation
-  and Configurability patterns are not yet detected (in progress).
+- **8 of the 9 reference categories have prompts.** Abstraction, modularity, API
+  stability, automation, configurability, observability, reusability and compliance
+  readiness each have a heuristic in `src/prompts/heuristics/`. Knowledge preservation
+  has none yet. Single mode, the default, asks about only six of them, because a single
+  class cannot show automation or compliance readiness. Those two run only in
+  per-category mode.
+- **Little live test coverage.** Only the Prototype fixtures exercise a heuristic
+  against the real API, and only abstraction. The other seven heuristics have no live
+  fixture tests. Detection accuracy is measured by the [pilot study](#pilot-study)
+  instead.
 
 ### Future Ideas
 
