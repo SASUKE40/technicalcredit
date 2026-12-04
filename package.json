@@ -114,6 +114,8 @@
     "package": "npm run tsc:check && npm run lint:check && node esbuild.js --production",
     "pretest": "node esbuild.js",
     "test": "jest",
+    "pretest:offline": "npm run pretest",
+    "test:offline": "jest --testPathIgnorePatterns=\"[.]live[.]test[.]ts$\"",
     "lint:check": "eslint src --max-warnings=0",
     "lint:fix": "eslint src --fix",
     "tsc:check": "tsc --noEmit",

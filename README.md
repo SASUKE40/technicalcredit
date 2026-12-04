@@ -164,7 +164,7 @@ analyses can match new candidates against it.
 ## Requirements
 
 - [VS Code](https://code.visualstudio.com/) `^1.138.0`
-- [Node.js](https://nodejs.org/) 18+ (includes npm) and Git
+- [Node.js](https://nodejs.org/) 22.13 or later in the 22.x line (used by the offline test workflow), npm and Git
 - [Anthropic API key](https://console.anthropic.com/) (the extension calls the
   Claude API at analysis time). Only the offline checks below work without one.
 
@@ -172,11 +172,11 @@ analyses can match new candidates against it.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/cielbellerose/TechnicalCredit.git
-cd TechnicalCredit
+git clone https://github.com/SASUKE40/technicalcredit.git
+cd technicalcredit
 
-# 2. Install dependencies (npm ci installs the exact versions in package-lock.json)
-npm install
+# 2. Install the versions recorded in package-lock.json
+npm ci
 
 # 3. Build the extension
 npm run compile
@@ -222,6 +222,7 @@ latency to the **TechnicalCredit** output channel.
 | `npm run package`      | Production build (minified, no sourcemaps)                    |
 | `npm run vsix`         | Package the extension as an installable `.vsix`               |
 | `npm test`             | Run the whole Jest suite, **including billed live API tests** |
+| `npm run test:offline` | Build the parser assets and run the offline Jest suites       |
 | `npm run pilot`        | Pilot study runner (see [Pilot study](#pilot-study))          |
 | `npm run format:check` | Check formatting without writing                              |
 | `npm run lint:check`   | Lint with zero-warning enforcement                            |
@@ -263,11 +264,12 @@ Settings UI or `settings.json`.
 npm run tsc:check      # type-check
 npm run lint:check     # ESLint, zero warnings
 npm run format:check   # Prettier, including markdown and JSON
-npx jest src/study     # pilot study unit tests: no API calls
+npm run test:offline   # extension and pilot study regression tests
 ```
 
-CI runs the first three on every pull request (`.github/workflows/tsc-check.yml`,
-`lint-check.yml` and `format-check.yml`), and all three must pass before review.
+CI runs these four checks on every pull request. After `npm ci`, the offline test
+command builds the extension and its parser assets, then runs Jest. It works
+without a Claude API key or a repository-root `.env` file.
 
 > **`npm test` is billed.** It includes the live heuristic tests, which call the real
 > Claude API on every run and take minutes. Run it deliberately, for example once
@@ -275,20 +277,15 @@ CI runs the first three on every pull request (`.github/workflows/tsc-check.yml`
 
 ### Test suite
 
-Tests are written with [Jest](https://jestjs.io/) (via `ts-jest`) and live alongside
-the source under `src/test/`. Test files match `src/**/*.test.ts`.
-
-```bash
-npm test
-```
-
-The suite has two layers:
+Tests use [Jest](https://jestjs.io/) with `ts-jest` and match `src/**/*.test.ts`.
+Name any suite that calls a paid API `*.live.test.ts`. The offline command skips
+that suffix, and `npm test` discovers both kinds of suite.
 
 - **Context unit tests** (`buildContextCore.test.ts`) — verify the pure, vscode-free
   context assembly (e.g. package/import extraction) against the
   `src/test/mockCode/MockTest.java` fixture. These run offline.
-- **Live heuristic tests** (`creational/prototype/positive.test.ts` and
-  `negative.test.ts`) — send fixture constructs through the full production path (`buildContextFromSource` →
+- **Live heuristic tests** (`creational/prototype/positive.live.test.ts` and
+  `negative.live.test.ts`) — send fixture constructs through the full production path (`buildContextFromSource` →
   `createUserPrompt` → `callClaude`) via the `support/analyseLive.ts` helper, then
   assert on the parsed `TCResult` JSON (positive and negative cases, judged by the
   abstraction heuristic).
@@ -303,6 +300,8 @@ The suite has two layers:
   annotations), upgrading an older generated annotation type, ADR numbering and
   frontmatter, and that a created ADR is found by ADR matching under the id the
   annotation links to. These run offline.
+- **Study tests** (`src/study/*.test.ts`) cover the pilot dataset, agreement,
+  blind labelling, metrics, pooling and OPRO scoring offline.
 
 The other seven heuristics do not yet have dedicated live fixture coverage.
 
