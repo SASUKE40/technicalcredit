@@ -66,6 +66,7 @@ describe('typeDeclarationAt / locateTypeDeclaration', () => {
     expect(await typeDeclarationAt(SOURCE, 13)).toEqual({
       kind: 'record_declaration',
       name: 'Point',
+      occurrence: 0,
       startRow: 13,
       existingCategories: ['abstraction'],
     });

@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { showAnalysisError } from '@/claudeSettings';
 import { buildContext, indentOfLine } from '@/context/buildContext';
 import {
+  type TypeDeclarationTarget,
   describeTypeDeclaration,
   locateTypeDeclaration,
 } from '@/context/javaParser';
@@ -23,6 +24,9 @@ import {
   type AnalysisMode,
 } from '@/detectCredit';
 
+type PreviewController = Pick<PendingAnnotation, 'dismissGroup' | 'previewAll'>;
+const activeAnalyses = new Set<string>();
+
 function configuredAnalysisMode(): AnalysisMode {
   const value = vscode.workspace
     .getConfiguration('technicalcredit')
@@ -31,7 +35,7 @@ function configuredAnalysisMode(): AnalysisMode {
 }
 
 /** Analyses the active editor selection for Technical Credit patterns and previews an annotation if found. */
-export async function analyseForTC(controller: PendingAnnotation) {
+export async function analyseForTC(controller: PreviewController) {
   // Check for active editor
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
@@ -46,7 +50,6 @@ export async function analyseForTC(controller: PendingAnnotation) {
     return;
   }
 
-  const document = editor.document;
   const initial = await buildContext(editor);
   if (!initial?.target) {
     vscode.window.showErrorMessage(
@@ -55,13 +58,44 @@ export async function analyseForTC(controller: PendingAnnotation) {
     return;
   }
 
+  const target = initial.target;
+  const key = JSON.stringify([
+    editor.document.uri.toString(),
+    target.kind,
+    target.name,
+    target.occurrence,
+  ]);
+  if (activeAnalyses.has(key)) {
+    vscode.window.showInformationMessage(
+      `Analyse for TC: ${target.name} is already being analysed.`,
+    );
+    return;
+  }
+  activeAnalyses.add(key);
+  try {
+    await analyseTarget(editor, controller, target);
+  } finally {
+    activeAnalyses.delete(key);
+  }
+}
+
+async function analyseTarget(
+  editor: vscode.TextEditor,
+  controller: PreviewController,
+  target: TypeDeclarationTarget,
+) {
+  const document = editor.document;
   // Re-analysing a declaration replaces its earlier previews; previews elsewhere stay.
-  const { kind, name } = initial.target;
+  const { kind, name } = target;
   const groupKey = `${kind}:${name}`;
   await controller.dismissGroup(document.uri, groupKey);
 
   const context = await buildContext(editor);
-  if (!context?.target) {
+  if (
+    context?.target?.kind !== kind ||
+    context.target.name !== name ||
+    context.target.occurrence !== target.occurrence
+  ) {
     vscode.window.showErrorMessage(
       'Analyse for TC: could not re-read the declaration after clearing previews.',
     );

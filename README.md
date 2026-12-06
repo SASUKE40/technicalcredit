@@ -384,9 +384,9 @@ study/                        # Pilot items, runs, labelling guide, pre-registra
   Claude API call in single mode, or eight in per-category mode (30s timeout each), plus one additional call
   per detected candidate when ADRs are present. Analysis stops with a prompt to run
   **Technical Credit: Set API Key** when no key is available.
-- **No caching or deduplication.** The same construct analyzed twice fires the full
-  set of API calls again and may insert a second annotation. Responses should be
-  cached by file hash and analyzed constructs tracked to prevent re-insertion.
+- **No result caching.** Starting another analysis after the first one finishes
+  makes fresh API calls. While a type is being analysed, another click on that
+  type shows a progress reminder. Other types can still be analysed.
 - **8 of the 9 reference categories have prompts.** Abstraction, modularity, API
   stability, automation, configurability, observability, reusability and compliance
   readiness each have a heuristic in `src/prompts/heuristics/`. Knowledge preservation

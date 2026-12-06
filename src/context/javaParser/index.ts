@@ -144,6 +144,8 @@ function withoutTCAnnotation(annotations: string[]): string[] {
 export interface TypeDeclarationTarget {
   kind: string;
   name: string;
+  /** Zero-based index among declarations with the same kind and name. */
+  occurrence: number;
   /** First line of the declaration, including its modifiers and annotations. */
   startRow: number;
   /** Categories of the TC annotations already attached to the declaration. */
@@ -160,8 +162,9 @@ export function describeTypeDeclaration(
   return `${keyword} ${target.name}`;
 }
 
-function toTarget(node: Node): TypeDeclarationTarget {
+function toTarget(node: Node, occurrence: number): TypeDeclarationTarget {
   return {
+    occurrence,
     kind: node.type,
     name: node.childForFieldName('name')?.text ?? '',
     startRow: node.startPosition.row,
@@ -180,10 +183,20 @@ export async function typeDeclarationAt(
 ): Promise<TypeDeclarationTarget | null> {
   try {
     const tree = (await getParser()).parse(source);
-    const node = tree
-      ? typeDeclarations(tree.rootNode).find((n) => n.startPosition.row === row)
-      : undefined;
-    return node ? toTarget(node) : null;
+    const declarations = tree ? typeDeclarations(tree.rootNode) : [];
+    const index = declarations.findIndex((n) => n.startPosition.row === row);
+    if (index < 0) {
+      return null;
+    }
+    const node = declarations[index];
+    const name = node.childForFieldName('name')?.text;
+    const occurrence = declarations
+      .slice(0, index)
+      .filter(
+        (n) =>
+          n.type === node.type && n.childForFieldName('name')?.text === name,
+      ).length;
+    return toTarget(node, occurrence);
   } catch (e) {
     console.error('typeDeclarationAt failed:', e);
     return null;
@@ -209,12 +222,12 @@ export async function locateTypeDeclaration(
     const matches = typeDeclarations(tree.rootNode).filter(
       (n) => n.type === kind && n.childForFieldName('name')?.text === name,
     );
-    const best = matches.sort(
+    const best = [...matches].sort(
       (a, b) =>
         Math.abs(a.startPosition.row - nearRow) -
         Math.abs(b.startPosition.row - nearRow),
     )[0];
-    return best ? toTarget(best) : null;
+    return best ? toTarget(best, matches.indexOf(best)) : null;
   } catch (e) {
     console.error('locateTypeDeclaration failed:', e);
     return null;
