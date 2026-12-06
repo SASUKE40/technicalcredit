@@ -18,5 +18,5 @@
   },
   "designPatterns": [],
   "rationale": "Records hits and misses, but only as private counters that nothing can read and as System.out lines, so the cache cannot be monitored or wired to metrics without editing it: the instrumentation has no payoff. Abstraction is unsure for the same reason as in its credit twin: the Function loader is an injected contract, but no second implementation is visible. Configurability is no: the injected scalar has no external config source (adjudicated; labeller 2 said unsure).",
-  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind)"
 }

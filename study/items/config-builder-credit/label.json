@@ -18,5 +18,5 @@
   },
   "designPatterns": [],
   "rationale": "RateLimiter takes an immutable LimiterConfig whose limit and window come from Properties, with defaults, through a builder, and both values reach tryAcquire, so operators can change the request limit and window without code changes (configurability). The builder belongs to the LimiterConfig helper, not the anchor, so no GoF pattern is listed. The limiter is not generic and no second use is visible, so reusability is no.",
-  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind)"
 }

@@ -18,5 +18,5 @@
   },
   "designPatterns": ["observer"],
   "rationale": "Every hit, miss (with load time) and eviction is reported to an injected CacheStats hook with a no-op default, so a metrics backend can be attached later without changing PriceCache (observability). PriceCache is the subject that notifies the hook, as observer-no-credit's single listener is labelled observer. Abstraction is unsure: the cache depends only on injected contracts (CacheStats and the Function loader), but no second real implementation is visible. Modularity is no: there is one fixed slot, and what plugs in is monitoring (adjudicated from unsure). Configurability is no: capacity is an injected scalar with no external config source.",
-  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind)"
 }
