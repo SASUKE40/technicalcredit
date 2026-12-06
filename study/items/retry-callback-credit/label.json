@@ -18,5 +18,5 @@
   },
   "designPatterns": [],
   "rationale": "Retry with backoff is written once in a generic withRetry(Supplier), used for both a long and an int call, and the attempt count is supplied by the caller (reusability). There is no registration point, and the class still mixes the retry policy with the inventory calls on a concrete InventoryApi, so modularity is no. Configurability is no: the injected scalar has no external config source (adjudicated; labeller 2 said unsure).",
-  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind)"
 }

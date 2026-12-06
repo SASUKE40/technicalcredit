@@ -18,5 +18,5 @@
   },
   "designPatterns": ["observer"],
   "rationale": "Structurally an observer subject, but it hard-wires a single ReorderDesk created inline, with no way to add or replace listeners, so there is no decoupling benefit.",
-  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind), pending George's confirmation"
+  "labeller": "Gold: adjudicated by AI from labeller 1 and labeller 2 (AI, blind)"
 }
