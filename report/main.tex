@@ -1,0 +1,485 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% Every unfinished item is wrapped in \TODO so that a single search of the
+% source finds all of them. They print nothing, so the submitted PDF stays clean.
+\newcommand{\TODO}[1]{}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{Telling Technical Credit from Look-alikes:\\
+A Twin Benchmark for an LLM-based Detector}
+
+% \TODO{team member names, order, emails and city; Ian Gorton's
+% co-authorship (i.gorton@northeastern.edu, Seattle) waits on Ian.}
+\author{
+\IEEEauthorblockN{TechnicalCredit team}
+\IEEEauthorblockA{Khoury College of Computer Sciences\\
+Northeastern University, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+Technical Credit (TC) is the benefit that strategic design decisions bring to
+the evolution of a system. Earlier work built a VS~Code extension that asks a
+large language model (LLM) whether a Java type carries TC, and left its
+accuracy unmeasured. We evaluate that detector against a benchmark of twin
+classes: each credit class is paired with a size-matched look-alike that has
+the same structure but no payoff. A pre-registered pilot (6 items, 240 calls
+per model) shows the original per-category design is stable at temperature~0
+(2.1\% of verdicts flip) but not accurate: its pair-level accuracy (76.1\%)
+is below an always-no baseline (89.1\%), and it is no better at the item level
+than an oracle that only detects GoF patterns. In 62\% of positive answers the
+model named a different category from the one it was asked about. We therefore
+introduce a single-output mode, one call per type with an explicit payoff
+test, and extend the benchmark to 14 items with a labelling guide and a second
+labeller. On 14 items and 6 categories, single mode reaches pair-level F1 of
+77.8\% (per-category: 37.8\%) and accuracy of 95.1\%, above always-no
+(87.8\%). It classifies 13 of 14 items correctly, against 9 for the pattern
+oracle, at about a fifth of the cost. The pre-registered H7 holds under every
+label set. The labels come from AI-assisted labellers (blind $\kappa=0.76$),
+so a human blind labeller is still needed.
+\end{abstract}
+
+\begin{IEEEkeywords}
+technical credit, software architecture, large language models, benchmark,
+empirical evaluation
+\end{IEEEkeywords}
+
+\section{The Problem}
+\label{sec:problem}
+
+Technical debt has detectors, metrics and a research community. Its positive
+counterpart has almost none. Gorton et~al.\ define Technical Credit as the
+benefits of strategic design decisions that ``require a higher initial
+investment, but offer highly advantageous long-term effects for the evolution
+of a system'', and call for tools that can recognise and value it
+automatically~\cite{gorton2025tc}. An industry study refines the definition to
+include ``balanced trade-offs'' as well as deliberate investment, and finds
+that practitioners recognise TC readily but cite unclear return on investment
+(74\%) and the lack of metrics (52\%) as the main barriers to adopting
+it~\cite{bucaioni2026icse}. Part of the problem is that TC is ``invisible when
+successful''.
+
+The CACM viewpoint also gives a test for when credit exists: ``a design
+decision yields technical credit upon its utilization''~\cite{gorton2025tc}.
+Its example is a service that wraps an e-mail vendor's API. Switching vendor
+cashes in the credit; if the vendor never changes, the wrapper is
+over-engineering. Structure alone is therefore not credit, and a detector that
+only recognises structure will also flag over-engineering.
+
+The APSEC draft by Alilaikannan et~al.~\cite{alilaikannan2026apsec} describes
+an IDE extension that analyses the Java type under the cursor and previews a
+\code{@TechnicalCredit} annotation that the developer accepts or dismisses. It
+poses three research questions:
+\textbf{RQ1}, can an LLM-based IDE extension reliably detect and annotate TC;
+\textbf{RQ2}, can an LLM accurately identify credit-bearing constructs across
+TC categories; and
+\textbf{RQ3}, does the same signal, analysed repeatedly under identical
+conditions, receive a consistent response.
+The draft reports qualitative results and names an expert-labelled ground
+truth as the necessary next step.
+
+This paper takes that step for RQ2 and RQ3. Our contributions are:
+(i)~a \emph{single-output} detector design with an explicit payoff test,
+compared against the original per-category design (Section~\ref{sec:detector});
+(ii)~a \emph{twin benchmark} in which every credit class has a look-alike,
+with a labelling guide grounded in the CACM definition and inter-rater
+agreement (Section~\ref{sec:benchmark}); and
+(iii)~a \emph{pre-registered} evaluation with mechanical hypotheses, a
+three-model comparison, and measured cost and latency
+(Section~\ref{sec:results}). The extension, dataset, raw model calls and
+scripts are public~\cite{tcrepo}.
+
+\section{The Detector}
+\label{sec:detector}
+
+\subsection{Context and annotation}
+When the developer invokes \emph{Analyse for TC}, a tree-sitter Java parser
+locates the enclosing type (class, interface, enum or record) and extracts its
+source, imports and structural metrics (fields, methods, nested types). Only
+the file name is sent, not its folders: in one test a folder name flipped the
+verdict. A positive verdict carries a category, a benefit, the conditions
+under which the benefit materialises, code-evidence signals and a rationale.
+It is previewed above the type and, on Accept, rendered as a compilable
+\code{@TechnicalCredit} annotation. Following the TC-ADR schema, new annotations
+carry \code{status = "anticipated"}, because credit exists only once it is
+used. Candidates are matched to existing architecture decision records (ADRs)
+in a follow-up call. An accepted annotation with no ADR offers \emph{Create
+ADR}. This writes a MADR-style ADR whose \code{tc-*} frontmatter (category,
+benefit, conditions, evidence, confidence, status and a code link) is
+prefilled from the annotation, then adds the ADR id to the annotation, so the
+two point at each other. The engineering work
+behind RQ1 (compilable output, annotations tracked through edits, enum and
+record support, a regression suite) is in the repository~\cite{tcrepo}; here
+we focus on accuracy.
+
+\subsection{Per-category mode}
+The original design sends one call per TC category, in parallel, using the
+eight categories of the project reference sheet: abstraction, modularity,
+API stability, automation, configurability, observability, reusability and
+compliance readiness. The APSEC draft lists a ninth, knowledge preservation,
+which is not implemented. Each call uses that category's heuristic prompt and
+returns a yes/no verdict, and every category that fires becomes a separate
+annotation. Two prompts, abstraction and observability, were tuned with
+OPRO~\cite{yang2024opro} using self-consistency across five repeats as the
+only reward.
+
+\subsection{Single-output mode}
+The pilot (Section~\ref{sec:results}) showed two weaknesses of this design. The
+model often answered a different question from the one asked, and the extension
+discarded its answer by overwriting the reported category with the one asked
+about. It also flagged look-alikes that had a pattern's structure but no use
+for it. Single-output mode, now the extension's default
+(\code{technicalcredit.analysisMode}), makes one call per type. The prompt
+lists the six categories a single class can show, reuses each category's
+heuristic criteria verbatim (the per-category prompt files are OPRO-tuned and
+are not hand-edited), and asks for at most one verdict. It adds the payoff
+test from the CACM definition as two questions:
+\begin{enumerate}
+\item Which specific change does this design make cheaper?
+\item Is the mechanism used in this code: an implementation injected or
+selected, a configured value that changes behaviour, a listener registered at
+runtime, a metric recorded?
+\end{enumerate}
+``Structure present, credit unrealised'' is an explicit no. The answer may
+list up to two ranked \emph{alternatives}, other categories that also pass the
+test. They are shown to the developer but not inserted or scored. One call
+instead of eight should also cut cost.
+
+Separately, the OPRO fitness function was changed to pair-level F1 on a
+held-out split of labelled items, with self-consistency kept only as a
+constraint, because a consistency-only reward is maximised by a prompt that
+never fires. It will not be run until the benchmark has about 20 items, so that
+tuning does not contaminate the evaluation.
+
+\section{The Benchmark}
+\label{sec:benchmark}
+
+\subsection{Twin design}
+Each benchmark pair has a \emph{credit} twin, whose mechanism is used, and a
+\emph{no-credit} twin, a look-alike with the same shape whose mechanism is not
+used (Table~\ref{tab:pairs}). The analysed construct is the public class in
+the file. To reduce leakage, items contain no comments and share one neutral
+package, type names avoid pattern suffixes such as \code{Strategy} or
+\code{Adapter} (which the abstraction prompt rewards), and twins are within
+30\% of each other's line count, which a unit test checks. Where possible, a
+look-alike keeps the credit twin's structure, for example an interface with
+one implementation built inline, so a detector cannot score well by spotting
+interfaces.
+
+Sprint~1 used three GoF~\cite{gamma1994design} pattern pairs. Sprint~2 adds
+four pairs, each aimed at a category that had no positive item. We did not
+use the repository's 44 GoF placeholder fixtures. A pattern is a mechanism,
+not credit, so each fixture would still need a look-alike twin and two
+labellers. They would also cost more API calls than the remaining budget.
+
+\begin{table}[t]
+\caption{Twin pairs. The credit twin uses its mechanism; the no-credit twin
+has the same shape without the payoff.}
+\label{tab:pairs}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Pair & Credit anchor & Primary category & Sprint \\
+\midrule
+strategy       & \code{QuoteService} & configurability & 1 \\
+adapter        & \code{EmailNotifier} & abstraction    & 1 \\
+observer       & \code{StockLevels}  & modularity      & 1 \\
+config-builder & \code{RateLimiter}  & configurability & 2 \\
+immutable-api  & \code{PriceList}    & API stability   & 2 \\
+retry-callback & \code{RemoteCalls}  & reusability     & 2 \\
+stats-hook     & \code{PriceCache}   & observability   & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Labels and the labelling guide}
+Each item has a three-part label: an item-level \code{tc} flag (the twin
+contrast); a \code{yes}/\code{no}/\code{unsure} value for every category,
+because a class can carry several kinds of credit; and the GoF patterns the
+class plays a central role in, whether or not they pay off. The patterns drive
+a pattern-presence baseline, and they keep the dataset usable if the upstream
+taxonomy moves from benefit categories to GoF categories.
+
+A labelling guide fixes the definitions. It quotes the CACM definition and
+payoff test and asks two questions for each category: which change becomes
+cheaper, and is there evidence in the code that the mechanism is used. If the
+code cannot answer both, the label is not \code{yes}. The guide gives a
+definition, the change made cheaper, and positive and negative signs for each
+category, and notes that the categories come from the project reference sheet
+rather than the CACM article. Labellers see only the \code{.java} file and
+never the prompts, so the labels do not measure agreement with the prompts.
+
+\textbf{Scope.} Following the instructor's suggestion, automation and
+compliance readiness are excluded from every reported metric. A single class
+cannot show either, and neither has a positive item. Six scored categories
+over 14 items give 84 (item, category) pairs.
+
+\subsection{Agreement}
+Labeller~1 (r1) is the Sprint~1 study author for the six Sprint~1 items. For
+the eight new items, r1 is an AI-assisted draft. Labeller~2 (r2) is an
+\emph{AI model} that labelled all 14 items blind. It worked from an export
+containing only the Java files under random names, a blank template and the
+guide, and never saw the labels, item names, prompts or runs. We report raw
+Cohen's $\kappa$~\cite{landis1977kappa} over the 84 scored pairs before any
+discussion. r1 and r2 agree on 78 of 84 pairs ($\kappa=0.76$), and on all 76
+pairs where neither said \code{unsure} ($\kappa=1.00$). They also agree on
+\code{tc} for every item ($\kappa=1.00$). All six disagreements are
+\code{unsure} against a definite answer, in modularity ($\kappa=0.43$) and
+configurability ($\kappa=0.50$). A third, non-blind set (r3) for the six
+Sprint~1 items agrees with r1 on 32 of 36 pairs ($\kappa=0.68$; 0.80 excluding
+\code{unsure}).
+
+The disagreements were adjudicated against the guide into the gold labels,
+which differ from r1 and from r2 on 3 pairs each. No item's \code{tc} or
+primary category changed. Adjudication also clarified four definitions in the
+guide: injected scalars, one-implementation adapters, domain events versus
+observability, and a registration point versus a single slot. Both labellers
+are AI-assisted and read the same guide, so shared biases may inflate $\kappa$.
+We read it as agreement between two readings of the guide, not as validation
+by independent experts.
+\TODO{George to confirm r1 on the 8 new items and the AI-adjudicated gold
+labels; human blind labeller and $\kappa$ still recommended.}
+
+\subsection{Metrics, baselines and hypotheses}
+The unit of analysis is the (item, category) pair. A pair's verdict is the
+majority across five repeats at temperature~0. Pooled precision, recall, F1
+and accuracy are computed over scored pairs, excluding \code{unsure}. At item
+level, an item counts as predicted TC when any scored category fires, which is
+what the user sees. Baselines are always-yes and always-no at both levels, plus
+a \emph{pattern-presence oracle} that predicts TC exactly when a GoF pattern is
+present. Beating the oracle means the detector separates credit from mere use
+of a pattern. In single mode, the reported category counts as yes and every
+other category as no, which keeps pair-level metrics comparable across modes.
+Cost uses measured tokens at list price.
+
+Hypotheses H1--H6 were committed before the first billed run and are evaluated
+mechanically by the scorer (Table~\ref{tab:hyp}). H7 is new for Sprint~2 and was
+signed off before any Sprint~2 run. Headline numbers use the adjudicated
+gold labels. Each run is also re-scored offline against each labeller's labels
+alone: a hypothesis whose outcome flips between labellers is reported as label
+uncertainty.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Sprint 1: per-category mode}
+Table~\ref{tab:s1} summarises the pre-registered pilot: 6 items, 5 repeats and
+8 categories, giving 240 calls per model with no errors. The Sonnet run was
+repeated on identical code. Every scored number matched except the flip rate
+(0.0\%) and p95 latency (10.1\,s).
+
+\begin{table}[t]
+\caption{Sprint 1 pilot, per-category mode, temperature 0, 6 items
+(46 scored pairs, 8 categories). Baselines: always-yes F1 19.6\%, always-no
+accuracy 89.1\%, pattern oracle 4/6.}
+\label{tab:s1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Sonnet 4.6 & DS Flash & DS V4 Pro \\
+\midrule
+Pair flip rate          & 2.1\%  & 4.2\%  & 0.0\%  \\
+Pair F1                 & 26.7\% & 47.1\% & 50.0\% \\
+Pair accuracy           & 76.1\% & 80.4\% & 82.6\% \\
+Item accuracy           & 4/6    & 4/6    & 4/6    \\
+Answers naming another category & 62.3\% & 47.9\% & 15.4\% \\
+Latency p50 / p95 (s)   & 7.6 / 9.1 & 2.5 / 3.5 & 3.8 / 7.6 \\
+Cost per analysis       & \$0.055 & \$0.002 & \$0.006 \\
+Hypotheses passed       & H1,2,3,6 & H1,2,3,6 & H1,2,6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{RQ3: the detector is stable.} At temperature~0, 47 of 48 Sonnet
+verdicts were identical across five repeats, and H1 (flip rate below 5\%)
+passed for all three models. Stability is not the open problem; validity is.
+
+\textbf{RQ2: it does not separate credit from pattern use.} No model beat
+always-no on pair accuracy (H4) or the pattern oracle at item level (H5). The
+one-implementation strategy and the hard-wired observer were flagged on every
+repeat. Only the plain forwarding wrapper, which has no interface, was left
+alone. The signal is closer to ``this class uses interfaces'' than to ``this
+design pays off''.
+
+\textbf{Answers land under the wrong category.} When the Sonnet
+\code{api-stability} call fired, the model reported \emph{abstraction} as the
+category in 38 of 48 answers. Scoring by the reported category instead of the
+category asked (exploratory, chosen after seeing the data) raised F1 from
+26.7\% to 67\% and accuracy from 76.1\% to 91.3\%, above always-no. The
+remaining errors were look-alikes credited for structure. This finding
+motivated single-output mode.
+
+\textbf{Consistency-only tuning is degenerate.} The two OPRO-tuned prompts,
+abstraction and observability, fired in 0 of 30 calls each. They were
+consistent because they never fired, and abstraction missed the clear adapter.
+The untuned \code{api-stability} prompt fired on 5 of 6 items, all false
+positives.
+
+Re-scored over the six categories against the gold labels, the Sonnet run has
+F1 37.5\% and accuracy 72.2\%, against 83.3\% for always-no. Every hypothesis
+outcome stays the same under gold, r1, r2 and r3.
+
+\subsection{Sprint 2: single-output mode and H7}
+
+\begin{table}[t]
+\caption{Sprint 2, Sonnet 4.6, temperature 0, 14 items, 6 categories, gold
+labels (82 of 84 pairs scored). Per-category pools the Sprint~1 reference run
+with a new run on the 8 new items. C / NC: credit / no-credit twins.}
+\label{tab:s2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Single & Per-category & Baseline \\
+\midrule
+Pair flip rate          & 0.0\%  & 1.2\%  & $<5\%$ (H1) \\
+Pair F1                 & 77.8\% & 37.8\% & all-yes 21.7\% \\
+Pair accuracy           & 95.1\% & 72.0\% & all-no 87.8\% \\
+Precision / recall (\%) & 87.5 / 70.0 & 25.9 / 70.0 & -- \\
+Item accuracy           & 13/14  & 10/14  & oracle 9/14 \\
+Primary fires (credit)  & 6/7    & 6/7    & $\ge 2/3$ (H2) \\
+Twins discriminated     & 6/7    & 6/7    & $\ge 2/3$ (H3) \\
+Categories fired (C / NC) & 1.00 / 0.14 & 3.09 / 0.86 & -- \\
+Latency p95             & 11.1\,s & 11.8\,s & $<10$\,s (H6) \\
+Cost per analysis       & \$0.014 & \$0.063 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both pre-registered runs had no errors and returned \code{claude-sonnet-4-6}
+on every call (Table~\ref{tab:s2}). The optional DeepSeek Flash run was
+skipped because its runner code is not on \code{main}.
+
+\textbf{H7 holds.} On the same 14 items, single mode beats per-category F1
+(77.8\% vs.\ 37.8\%), and its accuracy beats always-no (95.1\% vs.\ 87.8\%). It
+is the first configuration in the pilot to pass H4, and it beats the pattern
+oracle by four items (H5). Single mode removes almost every false positive:
+the per-category design fires on 4 of the 7 look-alikes and adds up to five
+secondary categories to some credit twins. Single mode's only false positive,
+and its only item-level error, is the retry-callback look-alike, which it
+reports as abstraction on all five repeats.
+
+Both modes find 7 of the 10 positive pairs. Single mode reports one category,
+so it cannot find secondary \code{yes} labels. Each mode misses one primary
+category, on a different pair. Single mode reports the observer credit twin as
+abstraction rather than modularity. Per-category mode never fires abstraction
+on the adapter credit twin (0 of 5, as in Sprint~1). Per-category H5 now
+passes (10/14 vs.\ 9/14), where it tied in Sprint~1.
+
+\textbf{Sensitivity.} Re-scored against r1 and r2 alone, no hypothesis outcome
+changes. Single-mode F1 is 82.4\% (r1) and 77.8\% (r2), and H7 passes under
+both. On the six Sprint~1 items, H7 also passes under the non-blind r3, with
+single-mode F1 of 54.5\% against 44.4\% for per-category. The gap is narrower
+because r3 marks more secondary categories as \code{yes}. A post-hoc check
+found no bias towards the first category in the prompt: the reported category
+appeared at positions 0 to 5 in the anchor-seeded order.
+
+\begin{table}[t]
+\caption{Pre-registered hypotheses. Sprint~1 column: Sonnet reference run,
+8 categories. Sprint~2 columns: 6 scored categories.}
+\label{tab:hyp}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{0.55\columnwidth}ccc@{}}
+\toprule
+Hypothesis & S1 & S2 per-cat. & S2 single \\
+\midrule
+H1 Pair flip rate $<5\%$                                 & pass & pass & pass \\
+H2 Primary category fires on $\ge 2/3$ of credit twins   & pass & pass & pass \\
+H3 Twin discriminated in $\ge 2/3$ of pairs              & pass & pass & pass \\
+H4 F1 $>$ always-yes and accuracy $>$ always-no          & fail & fail & \textbf{pass} \\
+H5 Item accuracy $>$ pattern oracle                      & fail & pass & pass \\
+H6 p95 latency $<10$\,s                                  & pass & fail & fail \\
+H7 Single F1 $>$ per-category F1 and single accuracy $>$ always-no
+  & -- & \multicolumn{2}{c}{\textbf{pass}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cost and latency}
+A per-category Sonnet analysis costs \$0.055 and takes 7.6\,s at the median
+(9.1\,s at p95), close to the 10\,s target. On the new items, which fire more
+categories with longer answers, it rose to \$0.068. Single mode measured
+\$0.014, about five times cheaper but not the eightfold saving we had
+projected. It is also not faster. Its one call returns a longer answer than
+any of the eight parallel calls, so both modes miss the 10\,s p95 target (H6).
+The two Sprint~2 runs (390 calls) cost \$3.69, after \$3.40 in Sprint~1. At
+\$0.002 per per-category analysis in Sprint~1, DeepSeek Flash remains a
+low-cost option, but it has not been run in single mode.
+
+\section{Threats to Validity and Future Work}
+\label{sec:threats}
+
+\textbf{Construction.} The items are synthetic, short and clean, and were
+written by the team that labelled them, aiming at target labels. Labels and
+rationales were committed before any run, but the twins may not transfer to
+real repositories. Leakage was reduced, not removed: credit twins still tend
+to contain more implementations in the same file.
+
+\textbf{Sample size.} With 14 items (Sprint~1: 6) and about one positive item
+per category, the results are indicative. We report per-category results as
+counts, not rates. The reported-category result in Sprint~1 and the
+category-order check in Sprint~2 are exploratory.
+
+\textbf{Labels.} Labelling credit from a single file stands in for the
+product roadmap that the CACM definition assumes. The blind labeller is an AI
+model, r1 on the new items is AI-assisted, and the gold labels were
+adjudicated with AI. No hypothesis outcome depends on which label set is used,
+but a shared bias cannot be ruled out. The guide's look-alike examples also
+closely describe the no-credit twins.
+
+\textbf{Taxonomy and model.} The category set is changing: the APSEC draft
+lists nine categories, the code has eight, we score six, and an upstream
+proposal moves to GoF categories. Pair-level results apply to today's
+detector, but the item-level and twin results carry over. Results are tied to
+the model versions logged per call and to temperature~0; flip rates at the API
+default temperature would likely be higher. The per-category Sprint~2 pool
+combines a November and a December run, both returning the same model id.
+
+\textbf{Future work.} The most useful next step is a benchmark of open-source
+Java code labelled from repository history: a construct counts as credit when
+later commits used it, for example by adding a second implementation or
+switching vendor. This is closer to the payoff test than any single-file
+label. Accept and Dismiss decisions in the IDE could supply further labels.
+Two directions from the APSEC draft~\cite{alilaikannan2026apsec} become
+testable on this benchmark: moving syntax-only signals to deterministic AST
+checks, used as a pre-filter rather than the verdict because they measure
+pattern presence; and tuning per-category thresholds against labels. Once the
+benchmark is large enough to hold out a split, the OPRO prompts should be
+re-tuned on held-out F1. Like architectural debt identification against
+change scenarios~\cite{li2015atd} and LLM-based debt
+detection~\cite{astekin2025debt}, credit detection needs labelled change
+history before its accuracy can be claimed.
+
+\section*{Data Availability}
+The extension, the 14 benchmark items with all label sets, the labelling
+guide, the pre-registration and every run's raw calls are available
+at~\cite{tcrepo}. The Sprint~2 runs were made at commits \code{2fac3d9}
+(per-category) and \code{71c46e0} (single mode, same code), and the results
+are recorded at \code{14190b8}. The repository README explains how to install
+and test the extension and how to re-score every run offline, and this
+report's source is in \code{report/}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
