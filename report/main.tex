@@ -15,17 +15,38 @@
 
 \newcommand{\code}[1]{\texttt{#1}}
 
+% IEEEtran has no author line break; this lays four authors out as two rows.
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}\hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
+
 \begin{document}
 
 \title{Telling Technical Credit from Look-alikes:\\
 A Twin Benchmark for an LLM-based Detector}
 
-% \TODO{team member names, order, emails and city; Ian Gorton's
-% co-authorship (i.gorton@northeastern.edu, Seattle) waits on Ian.}
 \author{
-\IEEEauthorblockN{TechnicalCredit team}
+\IEEEauthorblockN{Shilin Zhu}
 \IEEEauthorblockA{Khoury College of Computer Sciences\\
-Northeastern University, USA}
+Northeastern University\\
+zhu.shili@northeastern.edu}
+\and
+\IEEEauthorblockN{George Lin}
+\IEEEauthorblockA{Khoury College of Computer Sciences\\
+Northeastern University\\
+lin.geor@northeastern.edu}
+\linebreakand
+\IEEEauthorblockN{Minyan Xu}
+\IEEEauthorblockA{Khoury College of Computer Sciences\\
+Northeastern University\\
+xu.minyan@northeastern.edu}
+\and
+\IEEEauthorblockN{Fengying Zeng}
+\IEEEauthorblockA{Khoury College of Computer Sciences\\
+Northeastern University\\
+zeng.fen@northeastern.edu}
 }
 
 \maketitle

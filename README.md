@@ -33,7 +33,8 @@ The extension started as the TC Annotation Project for Advanced Software
 Development by Dharana, Kinsey, Benedikt and Rowan
 ([cielbellerose/TechnicalCredit](https://github.com/cielbellerose/TechnicalCredit)),
 described in the APSEC 2026 draft _Towards Automatic Identification of Technical
-Credit_. This repository is the TechnicalCredit team's continuation. It makes the
+Credit_. This repository is the continuation by the TechnicalCredit team: Shilin
+Zhu, George Lin, Minyan Xu and Fengying Zeng. It makes the
 extension reliable to use and package, adds the single-output mode, TC-ADR
 fields and ADR creation, and builds the benchmark that answers the draft's
 accuracy (RQ2) and consistency (RQ3) questions.
